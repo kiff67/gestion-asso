@@ -1,0 +1,274 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { AppData, AssoEvent, DEFAULT_SETTINGS, Donation, Member, Settings, Subscription, Transaction } from './types';
+import { currentYear, uid } from './utils';
+
+const STORAGE_KEY = 'gestion-asso-data-v1';
+
+const year = currentYear();
+const m1 = uid(), m2 = uid(), m3 = uid(), m4 = uid();
+const s1 = uid(), s2 = uid();
+const d1 = uid(), d2 = uid();
+
+const inDays = (d: number, h = 18) => {
+  const dt = new Date();
+  dt.setDate(dt.getDate() + d);
+  dt.setHours(h, 0, 0, 0);
+  return dt.toISOString();
+};
+
+/** Données de démonstration chargées au premier lancement. */
+export const demoData = (): AppData => ({
+  settings: {
+    ...DEFAULT_SETTINGS,
+    openingBalance: 500,
+    assoAddress: '5 place de la Mairie, 69000 Lyon',
+    assoRegistration: 'RNA W691234567',
+    assoEmail: 'contact@mon-asso.example.fr',
+    signatoryName: 'Thomas Bernard',
+    signatoryTitle: 'Trésorier',
+    fiscalEnabled: true,
+    assoPurpose: 'Animation de la vie locale et soutien aux familles du quartier',
+  },
+  donations: [
+    { id: d1, receiptNumber: `F${year}-0001`, date: `${year}-05-14`, amount: 150, donorKind: 'particulier', memberId: m3, donorName: 'Lopez', donorFirstName: 'Sofia', donorAddress: '8 rue Garibaldi', donorPostalCode: '69003', donorCity: 'Lyon', donorEmail: 'sofia.lopez@example.fr', form: 'Déclaration de don manuel', nature: 'Numéraire', method: 'Virement, prélèvement, carte bancaire', description: '' },
+    { id: d2, receiptNumber: `F${year}-0002`, date: `${year}-09-02`, amount: 500, donorKind: 'entreprise', donorName: 'Boulangerie du Parc SARL', donorFirstName: '', donorAddress: '3 avenue du Parc', donorPostalCode: '69006', donorCity: 'Lyon', donorEmail: '', form: 'Déclaration de don manuel', nature: 'Numéraire', method: 'Chèque', description: '' },
+  ],
+  members: [
+    { id: m1, firstName: 'Claire', lastName: 'Martin', email: 'claire.martin@example.fr', phone: '06 12 34 56 78', address: '12 rue des Lilas, Lyon', role: 'Président', joinDate: `${year - 3}-09-15`, notes: '', active: true },
+    { id: m2, firstName: 'Thomas', lastName: 'Bernard', email: 'thomas.b@example.fr', phone: '06 98 76 54 32', address: '', role: 'Trésorier', joinDate: `${year - 2}-01-10`, notes: '', active: true },
+    { id: m3, firstName: 'Sofia', lastName: 'Lopez', email: 'sofia.lopez@example.fr', phone: '07 11 22 33 44', address: '', role: 'Secrétaire', joinDate: `${year - 1}-03-02`, notes: 'Gère la newsletter', active: true },
+    { id: m4, firstName: 'Lucas', lastName: 'Petit', email: 'lucas.petit@example.fr', phone: '', address: '', role: 'Membre', joinDate: `${year}-02-20`, notes: '', active: true },
+  ],
+  subscriptions: [
+    { id: s1, memberId: m1, year, amount: 30, date: `${year}-01-12`, method: 'Virement' },
+    { id: s2, memberId: m2, year, amount: 30, date: `${year}-01-20`, method: 'Chèque' },
+  ],
+  events: [
+    { id: uid(), title: 'Assemblée générale', date: inDays(14, 19), location: 'Salle des fêtes', description: 'Bilan moral et financier, élection du bureau.', capacity: 0, participantIds: [m1, m2, m3] },
+    { id: uid(), title: 'Vide-grenier', date: inDays(30, 9), location: 'Place du marché', description: 'Stand buvette et tombola.', capacity: 20, participantIds: [m3] },
+  ],
+  transactions: [
+    { id: uid(), type: 'recette', label: 'Cotisation Claire Martin', amount: 30, date: `${year}-01-12`, category: 'Cotisations', subscriptionId: s1 },
+    { id: uid(), type: 'recette', label: 'Cotisation Thomas Bernard', amount: 30, date: `${year}-01-20`, category: 'Cotisations', subscriptionId: s2 },
+    { id: uid(), type: 'recette', label: 'Don – Sofia Lopez', amount: 150, date: `${year}-05-14`, category: 'Dons', donationId: d1 },
+    { id: uid(), type: 'recette', label: 'Don – Boulangerie du Parc SARL', amount: 500, date: `${year}-09-02`, category: 'Dons', donationId: d2 },
+    { id: uid(), type: 'recette', label: 'Subvention municipale', amount: 800, date: `${year}-03-01`, category: 'Subventions' },
+    { id: uid(), type: 'dépense', label: 'Assurance responsabilité civile', amount: 180, date: `${year}-02-05`, category: 'Assurance' },
+    { id: uid(), type: 'dépense', label: 'Achat barnum', amount: 249.9, date: `${year}-04-18`, category: 'Matériel' },
+  ],
+});
+
+const emptyData = (): AppData => ({
+  settings: { ...DEFAULT_SETTINGS },
+  members: [],
+  subscriptions: [],
+  events: [],
+  transactions: [],
+  donations: [],
+});
+
+/** Numéro suivant dans une série : préfixe + 4 chiffres. */
+const nextNumber = (existing: (string | undefined)[], prefix: string): string => {
+  const max = existing
+    .filter((n): n is string => !!n && n.startsWith(prefix))
+    .reduce((m, n) => Math.max(m, Number(n.slice(prefix.length)) || 0), 0);
+  return `${prefix}${String(max + 1).padStart(4, '0')}`;
+};
+
+/** Reçus de cotisation : 2026-0001, 2026-0002… */
+export const nextReceiptNumber = (subs: Subscription[], year: number): string =>
+  nextNumber(subs.map((s) => s.receiptNumber), `${year}-`);
+
+/** Reçus fiscaux (série distincte, année du don) : F2026-0001… */
+export const nextFiscalNumber = (dons: Donation[], date: string): string =>
+  nextNumber(dons.map((d) => d.receiptNumber), `F${date.slice(0, 4)}-`);
+
+/** Nom affiché du donateur. */
+export const donorLabel = (d: Pick<Donation, 'donorFirstName' | 'donorName'>): string =>
+  [d.donorFirstName, d.donorName].filter(Boolean).join(' ');
+
+/** Écriture de trésorerie liée à un don : seulement pour un don en numéraire. */
+const donationTx = (d: Donation, id = uid()): Transaction[] =>
+  d.nature === 'Numéraire'
+    ? [{ id, type: 'recette', label: `Don – ${donorLabel(d)}`, amount: d.amount, date: d.date, category: 'Dons', donationId: d.id }]
+    : [];
+
+/**
+ * Complète des données anciennes ou importées : nouveaux réglages par défaut,
+ * numéros de reçu attribués aux cotisations qui n'en ont pas (par ordre de date).
+ */
+const normalizeData = (d: Partial<AppData>): AppData => {
+  const base = { ...emptyData(), ...d };
+  const subs = [...base.subscriptions];
+  [...subs]
+    .filter((s) => !s.receiptNumber)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .forEach((s) => {
+      const i = subs.findIndex((x) => x.id === s.id);
+      subs[i] = { ...s, receiptNumber: nextReceiptNumber(subs, s.year) };
+    });
+  return { ...base, settings: { ...DEFAULT_SETTINGS, ...base.settings }, subscriptions: subs };
+};
+
+const load = (): AppData => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return normalizeData(JSON.parse(raw));
+  } catch {
+    /* données corrompues : on repart des données de démo */
+  }
+  return normalizeData(demoData());
+};
+
+interface Store extends AppData {
+  saveMember: (m: Member) => void;
+  deleteMember: (id: string) => void;
+  addSubscription: (s: Omit<Subscription, 'id' | 'receiptNumber'>) => Subscription;
+  deleteSubscription: (id: string) => void;
+  saveEvent: (e: AssoEvent) => void;
+  deleteEvent: (id: string) => void;
+  toggleParticipant: (eventId: string, memberId: string) => void;
+  saveTransaction: (t: Transaction) => void;
+  deleteTransaction: (id: string) => void;
+  saveDonation: (d: Omit<Donation, 'receiptNumber'> & { receiptNumber?: string }) => Donation;
+  deleteDonation: (id: string) => void;
+  updateSettings: (s: Settings) => void;
+  replaceAll: (d: AppData) => void;
+  // valeurs dérivées
+  balance: number;
+  memberName: (id: string) => string;
+  isUpToDate: (memberId: string, y?: number) => boolean;
+}
+
+const StoreContext = createContext<Store | null>(null);
+
+const upsert = <T extends { id: string }>(list: T[], item: T): T[] =>
+  list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
+
+export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [data, setData] = useState<AppData>(load);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }, [data]);
+
+  const store = useMemo<Store>(() => {
+    const memberMap = new Map(data.members.map((m) => [m.id, m]));
+    const balance = data.transactions.reduce(
+      (acc, t) => acc + (t.type === 'recette' ? t.amount : -t.amount),
+      data.settings.openingBalance,
+    );
+
+    return {
+      ...data,
+      balance,
+      memberName: (id) => {
+        const m = memberMap.get(id);
+        return m ? `${m.firstName} ${m.lastName}` : 'Membre supprimé';
+      },
+      isUpToDate: (memberId, y = currentYear()) =>
+        data.subscriptions.some((s) => s.memberId === memberId && s.year === y),
+
+      saveMember: (m) => setData((d) => ({ ...d, members: upsert(d.members, m) })),
+      deleteMember: (id) =>
+        setData((d) => ({
+          ...d,
+          members: d.members.filter((m) => m.id !== id),
+          events: d.events.map((e) => ({ ...e, participantIds: e.participantIds.filter((p) => p !== id) })),
+          // les cotisations et écritures comptables sont conservées pour l'historique
+        })),
+
+      addSubscription: (s) => {
+        const sub: Subscription = { ...s, id: uid(), receiptNumber: nextReceiptNumber(data.subscriptions, s.year) };
+        setData((d) => {
+          const m = d.members.find((x) => x.id === s.memberId);
+          const tx: Transaction = {
+            id: uid(),
+            type: 'recette',
+            label: `Cotisation ${s.year} – ${m ? `${m.firstName} ${m.lastName}` : ''}`,
+            amount: s.amount,
+            date: s.date,
+            category: 'Cotisations',
+            subscriptionId: sub.id,
+          };
+          return { ...d, subscriptions: [...d.subscriptions, sub], transactions: [...d.transactions, tx] };
+        });
+        return sub;
+      },
+      deleteSubscription: (id) =>
+        setData((d) => ({
+          ...d,
+          subscriptions: d.subscriptions.filter((s) => s.id !== id),
+          transactions: d.transactions.filter((t) => t.subscriptionId !== id),
+        })),
+
+      saveEvent: (e) => setData((d) => ({ ...d, events: upsert(d.events, e) })),
+      deleteEvent: (id) => setData((d) => ({ ...d, events: d.events.filter((e) => e.id !== id) })),
+      toggleParticipant: (eventId, memberId) =>
+        setData((d) => ({
+          ...d,
+          events: d.events.map((e) =>
+            e.id !== eventId
+              ? e
+              : {
+                  ...e,
+                  participantIds: e.participantIds.includes(memberId)
+                    ? e.participantIds.filter((p) => p !== memberId)
+                    : [...e.participantIds, memberId],
+                },
+          ),
+        })),
+
+      saveTransaction: (t) => setData((d) => ({ ...d, transactions: upsert(d.transactions, t) })),
+      deleteTransaction: (id) =>
+        setData((d) => {
+          const tx = d.transactions.find((t) => t.id === id);
+          return {
+            ...d,
+            transactions: d.transactions.filter((t) => t.id !== id),
+            subscriptions: tx?.subscriptionId
+              ? d.subscriptions.filter((s) => s.id !== tx.subscriptionId)
+              : d.subscriptions,
+            donations: tx?.donationId ? d.donations.filter((x) => x.id !== tx.donationId) : d.donations,
+          };
+        }),
+
+      saveDonation: (input) => {
+        const existing = data.donations.find((x) => x.id === input.id);
+        const don: Donation = {
+          ...input,
+          // le numéro d'ordre ne change jamais une fois attribué
+          receiptNumber: existing?.receiptNumber ?? nextFiscalNumber(data.donations, input.date),
+        };
+        setData((d) => {
+          const oldTx = d.transactions.find((t) => t.donationId === don.id);
+          return {
+            ...d,
+            donations: upsert(d.donations, don),
+            transactions: [...d.transactions.filter((t) => t.donationId !== don.id), ...donationTx(don, oldTx?.id)],
+          };
+        });
+        return don;
+      },
+      deleteDonation: (id) =>
+        setData((d) => ({
+          ...d,
+          donations: d.donations.filter((x) => x.id !== id),
+          transactions: d.transactions.filter((t) => t.donationId !== id),
+        })),
+
+      updateSettings: (s) => setData((d) => ({ ...d, settings: s })),
+      replaceAll: (d) => setData(normalizeData(d)),
+    };
+  }, [data]);
+
+  return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
+};
+
+export const useStore = (): Store => {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useStore doit être utilisé dans <StoreProvider>');
+  return ctx;
+};
+
+export { emptyData };
