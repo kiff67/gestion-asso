@@ -37,6 +37,11 @@ import '@ionic/react/css/text-transformation.css';
 import '@ionic/react/css/flex-utils.css';
 import '@ionic/react/css/display.css';
 import '@ionic/react/css/palettes/dark.class.css';
+import '@fontsource/poppins/400.css';
+import '@fontsource/poppins/500.css';
+import '@fontsource/poppins/600.css';
+import '@fontsource/nunito/600.css';
+import '@fontsource/nunito/700.css';
 import './theme/variables.css';
 
 setupIonicReact();
@@ -59,7 +64,7 @@ const App: React.FC = () => (
               <Redirect to="/accueil" />
             </Route>
           </IonRouterOutlet>
-          <IonTabBar slot="top" color="primary" className="main-nav">
+          <IonTabBar slot="top" className="main-nav">
             <IonTabButton tab="accueil" href="/accueil">
               <IonIcon icon={home} />
               <IonLabel>Accueil</IonLabel>

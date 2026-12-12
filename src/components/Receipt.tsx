@@ -26,9 +26,9 @@ interface DocProps {
 /* Styles du reçu : utilisés à l'écran et pour l'impression (document autonome). */
 export const RECEIPT_CSS = `
 .rc{font-family:Georgia,'Times New Roman',serif;color:#1a1a1a;background:#fff;max-width:680px;margin:0 auto;padding:40px 44px;line-height:1.5;font-size:15px}
-.rc-head{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;border-bottom:2px solid #1b949d;padding-bottom:16px}
+.rc-head{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;border-bottom:2px solid #00939c;padding-bottom:16px}
 .rc-logo{display:block;height:64px;width:auto;margin:0 0 8px}
-.rc-asso{font-size:17px;font-weight:700;color:#1b949d;margin:0 0 4px}
+.rc-asso{font-size:17px;font-weight:700;color:#00939c;margin:0 0 4px}
 .rc-small{font-size:13px;color:#555;margin:0}
 .rc-num{text-align:right}
 .rc-num strong{display:block;font-size:13px;letter-spacing:.02em;color:#555;font-weight:400}

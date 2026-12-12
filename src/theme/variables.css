@@ -1,17 +1,47 @@
 :root {
-  --ion-color-primary: #2d6a4f;
-  --ion-color-primary-rgb: 45, 106, 79;
+  /* Palette du site savernefluvestre.fr */
+  --sf-teal: #00939c;       /* titres, boutons, barre de menu */
+  --sf-teal-light: #6cc4c7; /* liens, fonds de sections */
+  --sf-green: #9dcd9c;      /* survol, accents */
+
+  --ion-color-primary: #00939c;
+  --ion-color-primary-rgb: 0, 147, 156;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #285d46;
-  --ion-color-primary-tint: #427961;
+  --ion-color-primary-shade: #008189;
+  --ion-color-primary-tint: #1a9ea6;
 
-  --ion-color-secondary: #e9a23b;
-  --ion-color-secondary-rgb: 233, 162, 59;
-  --ion-color-secondary-contrast: #000000;
-  --ion-color-secondary-contrast-rgb: 0, 0, 0;
-  --ion-color-secondary-shade: #cd8f34;
-  --ion-color-secondary-tint: #ebab4f;
+  --ion-color-secondary: #9dcd9c;
+  --ion-color-secondary-rgb: 157, 205, 156;
+  --ion-color-secondary-contrast: #10331c;
+  --ion-color-secondary-contrast-rgb: 16, 51, 28;
+  --ion-color-secondary-shade: #8ab489;
+  --ion-color-secondary-tint: #a7d2a6;
+
+  --ion-color-tertiary: #6cc4c7;
+  --ion-color-tertiary-rgb: 108, 196, 199;
+  --ion-color-tertiary-contrast: #06393c;
+  --ion-color-tertiary-contrast-rgb: 6, 57, 60;
+  --ion-color-tertiary-shade: #5facaf;
+  --ion-color-tertiary-tint: #7bcacd;
+
+  /* Typographie du site : Poppins pour le texte, Nunito pour les titres */
+  --ion-font-family: 'Poppins', Helvetica, Arial, sans-serif;
+  --sf-title-font: 'Nunito', 'Poppins', Helvetica, Arial, sans-serif;
+}
+
+ion-title,
+ion-card-title,
+ion-list-header,
+h1, h2, h3,
+.stat-value {
+  font-family: var(--sf-title-font);
+}
+ion-title { font-weight: 700; }
+
+/* Boutons arrondis, comme sur le site */
+ion-button:not(ion-buttons ion-button):not([fill="clear"]) {
+  --border-radius: 50px;
 }
 
 .stat-grid {
@@ -74,43 +104,49 @@
 }
 .empty-state ion-icon { font-size: 48px; margin-bottom: 8px; }
 
-/* ---------- Mode sombre : vert plus clair pour rester lisible sur fond sombre ---------- */
+/* ---------- Mode sombre : barres bleu-vert profond, accents turquoise clair ---------- */
 .ion-palette-dark {
-  --ion-color-primary: #1f4d3a;
-  --ion-color-primary-rgb: 31, 77, 58;
-  --ion-color-primary-contrast: #e8f5ee;
-  --ion-color-primary-contrast-rgb: 232, 245, 238;
-  --ion-color-primary-shade: #1b4433;
-  --ion-color-primary-tint: #355f4e;
+  --ion-color-primary: #0b5459;
+  --ion-color-primary-rgb: 11, 84, 89;
+  --ion-color-primary-contrast: #e6f6f6;
+  --ion-color-primary-contrast-rgb: 230, 246, 246;
+  --ion-color-primary-shade: #0a4a4e;
+  --ion-color-primary-tint: #23656a;
 }
-/* Éléments « accent » (onglet actif, liens, boutons texte) : vert clair en sombre */
+/* Éléments « accent » (onglets de filtre, liens, boutons texte) : turquoise clair en sombre */
 .ion-palette-dark ion-segment-button,
 .ion-palette-dark ion-list-header ion-button,
 .ion-palette-dark ion-buttons:not(ion-toolbar[color] ion-buttons) ion-button,
 .ion-palette-dark ion-progress-bar[color="primary"],
 .ion-palette-dark ion-icon[color="primary"] {
-  --ion-color-base: #74c69d !important;
-  --color-checked: #74c69d;
-  --indicator-color: #74c69d;
+  --ion-color-base: #6cc4c7 !important;
+  --color-checked: #6cc4c7;
+  --indicator-color: #6cc4c7;
+}
+.ion-palette-dark ion-button:not(ion-buttons ion-button):not([fill]) {
+  --ion-color-base: #6cc4c7 !important;
+  --ion-color-contrast: #06393c !important;
 }
 .ion-palette-dark ion-fab-button {
-  --background: #52b788;
-  --color: #06140d;
+  --background: #6cc4c7;
+  --color: #06393c;
 }
 .ion-palette-dark .avatar-initials {
-  background: rgba(116, 198, 157, 0.18);
-  color: #95d5b2;
+  background: rgba(108, 196, 199, 0.18);
+  color: #9fdcdf;
 }
 
-/* ---------- Menu principal en haut ---------- */
+/* ---------- Menu principal en haut : bande blanche comme l'en-tête du site ---------- */
 ion-tab-bar.main-nav {
+  --background: #ffffff;
   --border: 0;
   height: 56px;
 }
 ion-tab-bar.main-nav ion-tab-button {
-  --color: rgba(255, 255, 255, 0.72);
-  --color-selected: #ffffff;
+  --color: #5f6f72;
+  --color-selected: var(--sf-teal);
   position: relative;
+  font-family: var(--sf-title-font);
 }
 ion-tab-bar.main-nav ion-tab-button.tab-selected::after {
   content: '';
@@ -120,11 +156,14 @@ ion-tab-bar.main-nav ion-tab-button.tab-selected::after {
   bottom: 0;
   height: 3px;
   border-radius: 3px 3px 0 0;
-  background: var(--ion-color-secondary);
+  background: var(--sf-green);
+}
+.ion-palette-dark ion-tab-bar.main-nav {
+  --background: #121e1f;
 }
 .ion-palette-dark ion-tab-bar.main-nav ion-tab-button {
-  --color: rgba(232, 245, 238, 0.65);
-  --color-selected: #b7e4c7;
+  --color: #9aaaa9;
+  --color-selected: #6cc4c7;
 }
 /* sur écran large : icône à gauche du libellé */
 @media (min-width: 768px) {
@@ -136,8 +175,8 @@ ion-tab-bar.main-nav ion-tab-button.tab-selected::after {
 }
 
 /* ---------- Fond des reçus (le document reste blanc, comme une feuille) ---------- */
-ion-content.paper-backdrop { --background: #e9eeeb; }
-.ion-palette-dark ion-content.paper-backdrop { --background: #121a16; }
+ion-content.paper-backdrop { --background: #e6f0f0; }
+.ion-palette-dark ion-content.paper-backdrop { --background: #0f1a1b; }
 .paper-info {
   background: var(--ion-item-background, #fff);
   color: var(--ion-text-color, #1a1a1a);
@@ -147,7 +186,7 @@ ion-content.paper-backdrop { --background: #e9eeeb; }
   font-size: 14px;
 }
 .paper-info.warn { background: #fff4e5; color: #6b3d00; }
-.ion-palette-dark .paper-info { background: #1e2723; }
+.ion-palette-dark .paper-info { background: #1b2627; }
 .ion-palette-dark .paper-info.warn { background: #3a2a10; color: #ffd8a8; }
 
 /* ---------- Logo de l'association (toujours sur fond blanc : couleurs prévues pour le papier) ---------- */

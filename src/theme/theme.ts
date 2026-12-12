@@ -25,7 +25,7 @@ export const isDark = (choice: ThemeChoice = getTheme()): boolean =>
 const apply = () => {
   const dark = isDark();
   document.documentElement.classList.toggle('ion-palette-dark', dark);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0f1f18' : '#2d6a4f');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b5459' : '#00939c');
 };
 
 export const setTheme = (choice: ThemeChoice): void => {
