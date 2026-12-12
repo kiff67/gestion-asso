@@ -24,6 +24,23 @@ npm run build      # build de production dans dist/
 VITE_HASH_ROUTER=1 npm run build   # variante avec routage par # (hébergement statique sans réécriture d'URL)
 ```
 
+## Déploiement web
+
+L'application est un **site statique** : il n'y a pas de serveur Node à lancer.
+On compile avec `npm run build`, puis on publie le contenu du dossier `dist/`.
+Ne lancez jamais les fichiers de `src/` avec Node (erreur « Missing initializer in const declaration »).
+
+### Azure App Service (Windows / IIS)
+
+- `public/web.config` est copié dans `dist/` à la compilation : IIS sert les fichiers directement
+  (sans iisnode) et renvoie `index.html` pour les adresses comme `/membres/123`.
+- `.deployment` + `deploy.cmd` : lors d'un déploiement depuis GitHub par le service de build
+  d'App Service (Kudu), ils installent les dépendances, compilent et publient uniquement `dist/` dans `wwwroot`.
+- Réglages de l'App Service : version de Node 20 ou plus récente
+  (paramètre d'application `WEBSITE_NODE_DEFAULT_VERSION` = `~20`), et pas de commande de démarrage.
+
+Azure Static Web Apps convient aussi très bien : dossier de l'application `/`, dossier de sortie `dist`.
+
 ## Application mobile (Capacitor)
 
 ```bash
