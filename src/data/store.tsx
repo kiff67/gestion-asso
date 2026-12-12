@@ -111,13 +111,29 @@ const normalizeData = (d: Partial<AppData>): AppData => {
 };
 
 const load = (): AppData => {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return normalizeData(demoData());
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return normalizeData(JSON.parse(raw));
-  } catch {
-    /* données corrompues : on repart des données de démo */
+    return normalizeData(JSON.parse(raw));
+  } catch (e) {
+    // Données illisibles : on les met de côté au lieu de les écraser,
+    // pour pouvoir les récupérer (Paramètres > Données, ou outils du navigateur).
+    const backupKey = `${STORAGE_KEY}-sauvegarde-${new Date().toISOString()}`;
+    try {
+      localStorage.setItem(backupKey, raw);
+    } catch {
+      /* stockage plein : on ne peut rien faire de plus */
+    }
+    console.error(`Données illisibles, copie conservée sous « ${backupKey} »`, e);
+    window.setTimeout(
+      () =>
+        window.alert(
+          `Les données enregistrées n'ont pas pu être lues. Une copie a été conservée dans le navigateur sous le nom « ${backupKey} ».`,
+        ),
+      0,
+    );
+    return emptyData();
   }
-  return normalizeData(demoData());
 };
 
 interface Store extends AppData {
