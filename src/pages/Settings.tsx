@@ -11,6 +11,8 @@ import {
   IonListHeader,
   IonNote,
   IonPage,
+  IonSegment,
+  IonSegmentButton,
   IonSelect,
   IonSelectOption,
   IonTextarea,
@@ -22,6 +24,8 @@ import {
 } from '@ionic/react';
 import { cloudDownloadOutline, cloudUploadOutline, printOutline, refreshOutline, trashOutline } from 'ionicons/icons';
 import { printReceipts } from '../components/Receipt';
+import { useTheme } from '../theme/useTheme';
+import { ThemeChoice } from '../theme/theme';
 import { demoData, emptyData, useStore } from '../data/store';
 import { AppData, FISCAL_CATEGORIES, Settings } from '../data/types';
 import { currentYear, downloadFile, euros } from '../data/utils';
@@ -33,6 +37,7 @@ const SettingsPage: React.FC = () => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [presentAlert] = useIonAlert();
   const [presentToast] = useIonToast();
+  const theme = useTheme();
 
   useEffect(() => setForm(settings), [settings]);
 
@@ -106,6 +111,20 @@ const SettingsPage: React.FC = () => {
         </IonToolbar>
       </IonHeader>
       <IonContent>
+        <IonList inset>
+          <IonListHeader><IonLabel>Apparence</IonLabel></IonListHeader>
+          <IonItem lines="none">
+            <IonSegment value={theme.choice} onIonChange={(e) => theme.setTheme(e.detail.value as ThemeChoice)}>
+              <IonSegmentButton value="system"><IonLabel>Auto</IonLabel></IonSegmentButton>
+              <IonSegmentButton value="light"><IonLabel>Clair</IonLabel></IonSegmentButton>
+              <IonSegmentButton value="dark"><IonLabel>Sombre</IonLabel></IonSegmentButton>
+            </IonSegment>
+          </IonItem>
+        </IonList>
+        <IonNote className="ion-padding-horizontal" style={{ display: 'block' }}>
+          « Auto » suit le réglage de l'appareil (clair le jour, sombre la nuit selon votre téléphone ou ordinateur). Le choix est mémorisé sur cet appareil.
+        </IonNote>
+
         <IonList inset>
           <IonListHeader><IonLabel>Association</IonLabel></IonListHeader>
           <IonItem>

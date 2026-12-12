@@ -192,7 +192,7 @@ const ReceiptModal: React.FC<ModalProps> = ({ isOpen, onClose, sub, member, sett
           <IonTitle>Reçu {sub?.receiptNumber}</IonTitle>
         </IonToolbar>
       </IonHeader>
-      <IonContent style={{ '--background': '#e9eeeb' }}>
+      <IonContent className="paper-backdrop">
         <style>{RECEIPT_CSS}</style>
         {sub && (
           <div style={{ padding: 12 }}>

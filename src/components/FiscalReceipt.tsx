@@ -214,16 +214,16 @@ const FiscalReceiptModal: React.FC<ModalProps> = ({ isOpen, don, settings, onClo
           <IonTitle>Reçu fiscal {don?.receiptNumber}</IonTitle>
         </IonToolbar>
       </IonHeader>
-      <IonContent style={{ '--background': '#e9eeeb' }}>
+      <IonContent className="paper-backdrop">
         <style>{FISCAL_CSS}</style>
         {don && (
           <div style={{ padding: 12 }}>
             {!valid ? (
-              <div style={{ background: '#fff4e5', color: '#6b3d00', borderRadius: 8, padding: '10px 14px', marginBottom: 12, fontSize: 14 }}>
+              <div className="paper-info warn">
                 <strong>Reçu non valable en l'état.</strong> Complétez dans Réglages : {blockers.join(', ')}.
               </div>
             ) : (
-              <div style={{ background: '#fff', color: '#1a1a1a', borderRadius: 8, padding: '10px 14px', marginBottom: 12, fontSize: 14 }}>
+              <div className="paper-info">
                 Réduction d'impôt pour le donateur, à titre indicatif : <strong>{euros(don.amount * reductionRate(don))}</strong>{' '}
                 ({Math.round(reductionRate(don) * 100)} % du don, dans les limites prévues par la loi).
               </div>

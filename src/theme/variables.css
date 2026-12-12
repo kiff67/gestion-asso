@@ -73,3 +73,79 @@
   padding: 48px 24px;
 }
 .empty-state ion-icon { font-size: 48px; margin-bottom: 8px; }
+
+/* ---------- Mode sombre : vert plus clair pour rester lisible sur fond sombre ---------- */
+.ion-palette-dark {
+  --ion-color-primary: #1f4d3a;
+  --ion-color-primary-rgb: 31, 77, 58;
+  --ion-color-primary-contrast: #e8f5ee;
+  --ion-color-primary-contrast-rgb: 232, 245, 238;
+  --ion-color-primary-shade: #1b4433;
+  --ion-color-primary-tint: #355f4e;
+}
+/* Éléments « accent » (onglet actif, liens, boutons texte) : vert clair en sombre */
+.ion-palette-dark ion-segment-button,
+.ion-palette-dark ion-list-header ion-button,
+.ion-palette-dark ion-buttons:not(ion-toolbar[color] ion-buttons) ion-button,
+.ion-palette-dark ion-progress-bar[color="primary"],
+.ion-palette-dark ion-icon[color="primary"] {
+  --ion-color-base: #74c69d !important;
+  --color-checked: #74c69d;
+  --indicator-color: #74c69d;
+}
+.ion-palette-dark ion-fab-button {
+  --background: #52b788;
+  --color: #06140d;
+}
+.ion-palette-dark .avatar-initials {
+  background: rgba(116, 198, 157, 0.18);
+  color: #95d5b2;
+}
+
+/* ---------- Menu principal en haut ---------- */
+ion-tab-bar.main-nav {
+  --border: 0;
+  height: 56px;
+}
+ion-tab-bar.main-nav ion-tab-button {
+  --color: rgba(255, 255, 255, 0.72);
+  --color-selected: #ffffff;
+  position: relative;
+}
+ion-tab-bar.main-nav ion-tab-button.tab-selected::after {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--ion-color-secondary);
+}
+.ion-palette-dark ion-tab-bar.main-nav ion-tab-button {
+  --color: rgba(232, 245, 238, 0.65);
+  --color-selected: #b7e4c7;
+}
+/* sur écran large : icône à gauche du libellé */
+@media (min-width: 768px) {
+  ion-tab-bar.main-nav { height: 52px; justify-content: center; }
+  ion-tab-bar.main-nav ion-tab-button { max-width: 180px; }
+  ion-tab-bar.main-nav ion-tab-button::part(native) { flex-direction: row; }
+  ion-tab-bar.main-nav ion-tab-button ion-icon { margin: 0 8px 0 0; font-size: 20px; }
+  ion-tab-bar.main-nav ion-tab-button ion-label { margin: 0; font-size: 14px; }
+}
+
+/* ---------- Fond des reçus (le document reste blanc, comme une feuille) ---------- */
+ion-content.paper-backdrop { --background: #e9eeeb; }
+.ion-palette-dark ion-content.paper-backdrop { --background: #121a16; }
+.paper-info {
+  background: var(--ion-item-background, #fff);
+  color: var(--ion-text-color, #1a1a1a);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.paper-info.warn { background: #fff4e5; color: #6b3d00; }
+.ion-palette-dark .paper-info { background: #1e2723; }
+.ion-palette-dark .paper-info.warn { background: #3a2a10; color: #ffd8a8; }

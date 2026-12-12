@@ -184,7 +184,7 @@ const Treasury: React.FC = () => {
                     <span>{cat}</span>
                     <span className="amount">{euros(total)}</span>
                   </div>
-                  <div style={{ height: 6, borderRadius: 3, background: 'var(--ion-color-step-150, #e5e5e5)' }}>
+                  <div style={{ height: 6, borderRadius: 3, background: 'rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.1)' }}>
                     <div style={{ height: '100%', width: `${(total / expense) * 100}%`, borderRadius: 3, background: 'var(--ion-color-danger)' }} />
                   </div>
                 </div>
