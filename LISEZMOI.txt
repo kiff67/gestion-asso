@@ -1,0 +1,8 @@
+Branche « deploy » : version COMPILÉE de l'application Gestion Asso, prête à être servie telle quelle.
+Ne pas modifier à la main : elle est régénérée automatiquement depuis la branche main
+(workflow GitHub Actions « Publier la branche deploy »).
+
+Hébergement Plesk (Windows) :
+- Node.js DÉSACTIVÉ pour le domaine (site statique, pas de serveur Node).
+- Git : branche « deploy », déploiement automatique vers le dossier httpdocs.
+- web.config fourni : renvoie index.html pour les adresses de l'application (/membres/123…).
