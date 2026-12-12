@@ -17,6 +17,7 @@ import { DON_FORMS, DON_METHODS, DON_NATURES, Donation, Settings } from '../data
 import { donorLabel } from '../data/store';
 import { euros, eurosInWords, formatDate } from '../data/utils';
 import { printHtml } from './Receipt';
+import { LOGO_SRC } from '../assets/logo';
 
 /** Taux de réduction d'impôt de droit commun (art. 200 et 238 bis du CGI), à titre indicatif. */
 export const reductionRate = (d: Pick<Donation, 'donorKind'>) => (d.donorKind === 'entreprise' ? 0.6 : 0.66);
@@ -34,6 +35,7 @@ export const fiscalBlockers = (settings: Settings): string[] => {
 export const FISCAL_CSS = `
 .fr{font-family:Georgia,'Times New Roman',serif;color:#1a1a1a;background:#fff;max-width:720px;margin:0 auto;padding:36px 40px;line-height:1.45;font-size:14px;position:relative}
 .fr-top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:2px solid #1a1a1a;padding-bottom:12px}
+.fr-logo{display:block;height:56px;width:auto;margin:0 0 10px}
 .fr-top h1{font-size:19px;margin:0 0 2px}
 .fr-top p{margin:0;font-size:12.5px;color:#444}
 .fr-no{border:1.5px solid #1a1a1a;padding:6px 10px;text-align:center;white-space:nowrap}
@@ -78,6 +80,7 @@ export const FiscalReceiptDocument: React.FC<DocProps> = ({ don, settings, speci
       {specimen && <div className="fr-specimen">SPÉCIMEN<br />non valable</div>}
       <div className="fr-top">
         <div>
+          <img className="fr-logo" src={LOGO_SRC} alt="" />
           <h1>Reçu au titre des dons à certains organismes d'intérêt général</h1>
           <p>Articles 200, 238 bis et 978 du code général des impôts — modèle Cerfa n° 11580</p>
         </div>

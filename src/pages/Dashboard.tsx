@@ -19,6 +19,7 @@ import {
 } from '@ionic/react';
 import { alertCircle, calendarOutline, heart, moon, sunny } from 'ionicons/icons';
 import { useTheme } from '../theme/useTheme';
+import { LOGO_SRC } from '../assets/logo';
 import { useStore } from '../data/store';
 import { currentYear, euros, formatDate, formatDateTime } from '../data/utils';
 
@@ -64,6 +65,10 @@ const Dashboard: React.FC = () => {
             <IonTitle size="large">{settings.assoName}</IonTitle>
           </IonToolbar>
         </IonHeader>
+
+        <div className="logo-banner">
+          <img src={LOGO_SRC} alt={settings.assoName} />
+        </div>
 
         <div className="stat-grid">
           <IonCard routerLink="/membres">

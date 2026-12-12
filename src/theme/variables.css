@@ -149,3 +149,21 @@ ion-content.paper-backdrop { --background: #e9eeeb; }
 .paper-info.warn { background: #fff4e5; color: #6b3d00; }
 .ion-palette-dark .paper-info { background: #1e2723; }
 .ion-palette-dark .paper-info.warn { background: #3a2a10; color: #ffd8a8; }
+
+/* ---------- Logo de l'association (toujours sur fond blanc : couleurs prévues pour le papier) ---------- */
+.logo-banner {
+  margin: 12px 16px 0;
+  padding: 16px;
+  background: #ffffff;
+  border-radius: 12px;
+  display: flex;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.logo-banner img {
+  display: block;
+  height: clamp(64px, 14vw, 110px);
+  width: auto;
+  max-width: 100%;
+}
+.ion-palette-dark .logo-banner { box-shadow: none; }

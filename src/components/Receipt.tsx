@@ -15,6 +15,7 @@ import {
 import { copyOutline, mailOutline, printOutline } from 'ionicons/icons';
 import { Member, Settings, Subscription } from '../data/types';
 import { euros, eurosInWords, formatDate } from '../data/utils';
+import { LOGO_SRC } from '../assets/logo';
 
 interface DocProps {
   sub: Subscription;
@@ -25,8 +26,9 @@ interface DocProps {
 /* Styles du reçu : utilisés à l'écran et pour l'impression (document autonome). */
 export const RECEIPT_CSS = `
 .rc{font-family:Georgia,'Times New Roman',serif;color:#1a1a1a;background:#fff;max-width:680px;margin:0 auto;padding:40px 44px;line-height:1.5;font-size:15px}
-.rc-head{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;border-bottom:2px solid #2d6a4f;padding-bottom:16px}
-.rc-asso{font-size:20px;font-weight:700;color:#2d6a4f;margin:0 0 4px}
+.rc-head{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;border-bottom:2px solid #1b949d;padding-bottom:16px}
+.rc-logo{display:block;height:64px;width:auto;margin:0 0 8px}
+.rc-asso{font-size:17px;font-weight:700;color:#1b949d;margin:0 0 4px}
 .rc-small{font-size:13px;color:#555;margin:0}
 .rc-num{text-align:right}
 .rc-num strong{display:block;font-size:13px;letter-spacing:.02em;color:#555;font-weight:400}
@@ -55,6 +57,7 @@ export const ReceiptDocument: React.FC<DocProps> = ({ sub, member, settings }) =
     <div className="rc">
       <div className="rc-head">
         <div>
+          <img className="rc-logo" src={LOGO_SRC} alt="" />
           <p className="rc-asso">{settings.assoName}</p>
           {settings.assoAddress && <p className="rc-small">{settings.assoAddress}</p>}
           {settings.assoRegistration && <p className="rc-small">{settings.assoRegistration}</p>}
@@ -142,14 +145,24 @@ export const printHtml = (bodies: string[], title: string, css: string): boolean
   w.document.open();
   w.document.write(html);
   w.document.close();
-  try {
-    w.focus();
-    w.print();
-  } catch {
-    frame.remove();
-    return false;
-  }
-  setTimeout(() => frame.remove(), 60_000);
+  const print = () => {
+    try {
+      w.focus();
+      w.print();
+    } catch {
+      frame.remove();
+      return false;
+    }
+    setTimeout(() => frame.remove(), 60_000);
+    return true;
+  };
+  // attendre le chargement des images (logo) pour qu'elles figurent sur le papier
+  const pending = [...w.document.images].filter((img) => !img.complete);
+  if (!pending.length) return print();
+  Promise.race([
+    Promise.all(pending.map((img) => new Promise((r) => { img.onload = img.onerror = r; }))),
+    new Promise((r) => setTimeout(r, 3000)),
+  ]).then(print);
   return true;
 };
 
