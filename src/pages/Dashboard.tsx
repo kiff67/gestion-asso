@@ -17,8 +17,7 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/react';
-import { alertCircle, calendarOutline, heart, moon, sunny } from 'ionicons/icons';
-import { useTheme } from '../theme/useTheme';
+import { alertCircle, calendarOutline, heart } from 'ionicons/icons';
 import { LOGO_SRC } from '../assets/logo';
 import { useStore } from '../data/store';
 import { currentYear, euros, formatDate, formatDateTime } from '../data/utils';
@@ -26,7 +25,6 @@ import { currentYear, euros, formatDate, formatDateTime } from '../data/utils';
 const Dashboard: React.FC = () => {
   const { settings, members, events, transactions, donations, balance, isUpToDate } = useStore();
   const year = currentYear();
-  const { dark, toggleTheme } = useTheme();
 
   const active = members.filter((m) => m.active);
   const upToDate = active.filter((m) => isUpToDate(m.id, year));
@@ -52,11 +50,6 @@ const Dashboard: React.FC = () => {
       <IonHeader>
         <IonToolbar color="primary">
           <IonTitle>{settings.assoName}</IonTitle>
-          <IonButtons slot="end">
-            <IonButton onClick={toggleTheme} aria-label={dark ? 'Passer en mode clair' : 'Passer en mode sombre'}>
-              <IonIcon slot="icon-only" icon={dark ? sunny : moon} />
-            </IonButton>
-          </IonButtons>
         </IonToolbar>
       </IonHeader>
       <IonContent>

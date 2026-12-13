@@ -24,6 +24,7 @@ import EventDetail from './pages/EventDetail';
 import Treasury from './pages/Treasury';
 import SettingsPage from './pages/Settings';
 import Donations from './pages/Donations';
+import ThemeToggle from './components/ThemeToggle';
 
 /* CSS Ionic */
 import '@ionic/react/css/core.css';
@@ -88,6 +89,8 @@ const App: React.FC = () => (
           </IonTabBar>
         </IonTabs>
       </Router>
+      {/* en dehors de la barre d'onglets (qui n'accepte que des onglets), mais affiché dedans, à droite */}
+      <ThemeToggle />
     </StoreProvider>
   </IonApp>
 );
