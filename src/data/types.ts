@@ -13,6 +13,7 @@ export interface Member {
   joinDate: string; // ISO date (YYYY-MM-DD)
   notes: string;
   active: boolean;
+  feeRateId?: string; // tarif de cotisation habituel
 }
 
 export interface Subscription {
@@ -23,6 +24,14 @@ export interface Subscription {
   date: string;
   method: PaymentMethod;
   receiptNumber?: string; // ex. 2026-0007, attribué à l'enregistrement
+  rateLabel?: string; // libellé du tarif appliqué (figé au moment du paiement)
+}
+
+/** Tarif de cotisation (normal, réduit, famille…). */
+export interface FeeRate {
+  id: string;
+  label: string;
+  amount: number;
 }
 
 export type PaymentMethod = 'Espèces' | 'Chèque' | 'Virement' | 'Carte' | 'HelloAsso';
@@ -112,7 +121,8 @@ export const FISCAL_CATEGORIES = [
 
 export interface Settings {
   assoName: string;
-  defaultFee: number;
+  defaultFee: number; // ancien tarif unique, conservé pour la reprise des données
+  feeRates: FeeRate[];
   openingBalance: number;
   // Informations imprimées sur les reçus
   assoAddress: string;
@@ -131,6 +141,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   assoName: 'Mon Association',
   defaultFee: 30,
+  feeRates: [{ id: 'normal', label: 'Normal', amount: 30 }],
   openingBalance: 0,
   assoAddress: '',
   assoRegistration: '',

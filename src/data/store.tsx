@@ -21,6 +21,12 @@ export const demoData = (): AppData => ({
   settings: {
     ...DEFAULT_SETTINGS,
     openingBalance: 500,
+    feeRates: [
+      { id: 'normal', label: 'Normal', amount: 30 },
+      { id: 'reduit', label: 'Réduit (étudiant, demandeur d’emploi)', amount: 15 },
+      { id: 'famille', label: 'Famille', amount: 50 },
+      { id: 'bienfaiteur', label: 'Membre bienfaiteur', amount: 100 },
+    ],
     assoAddress: '5 place de la Mairie, 69000 Lyon',
     assoRegistration: 'RNA W691234567',
     assoEmail: 'contact@mon-asso.example.fr',
@@ -37,7 +43,7 @@ export const demoData = (): AppData => ({
     { id: m1, firstName: 'Claire', lastName: 'Martin', email: 'claire.martin@example.fr', phone: '06 12 34 56 78', address: '12 rue des Lilas, Lyon', role: 'Président', joinDate: `${year - 3}-09-15`, notes: '', active: true },
     { id: m2, firstName: 'Thomas', lastName: 'Bernard', email: 'thomas.b@example.fr', phone: '06 98 76 54 32', address: '', role: 'Trésorier', joinDate: `${year - 2}-01-10`, notes: '', active: true },
     { id: m3, firstName: 'Sofia', lastName: 'Lopez', email: 'sofia.lopez@example.fr', phone: '07 11 22 33 44', address: '', role: 'Secrétaire', joinDate: `${year - 1}-03-02`, notes: 'Gère la newsletter', active: true },
-    { id: m4, firstName: 'Lucas', lastName: 'Petit', email: 'lucas.petit@example.fr', phone: '', address: '', role: 'Membre', joinDate: `${year}-02-20`, notes: '', active: true },
+    { id: m4, firstName: 'Lucas', lastName: 'Petit', email: 'lucas.petit@example.fr', phone: '', address: '', role: 'Membre', joinDate: `${year}-02-20`, notes: '', active: true, feeRateId: 'reduit' },
   ],
   subscriptions: [
     { id: s1, memberId: m1, year, amount: 30, date: `${year}-01-12`, method: 'Virement' },
@@ -107,7 +113,12 @@ const normalizeData = (d: Partial<AppData>): AppData => {
       const i = subs.findIndex((x) => x.id === s.id);
       subs[i] = { ...s, receiptNumber: nextReceiptNumber(subs, s.year) };
     });
-  return { ...base, settings: { ...DEFAULT_SETTINGS, ...base.settings }, subscriptions: subs };
+  const settings = { ...DEFAULT_SETTINGS, ...base.settings };
+  // Anciennes données : un seul tarif (defaultFee) → devient le tarif « Normal »
+  if (!Array.isArray(base.settings?.feeRates) || settings.feeRates.length === 0) {
+    settings.feeRates = [{ id: 'normal', label: 'Normal', amount: settings.defaultFee }];
+  }
+  return { ...base, settings, subscriptions: subs };
 };
 
 const load = (): AppData => {

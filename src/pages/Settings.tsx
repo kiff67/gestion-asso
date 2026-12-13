@@ -22,17 +22,17 @@ import {
   useIonAlert,
   useIonToast,
 } from '@ionic/react';
-import { cloudDownloadOutline, cloudUploadOutline, printOutline, refreshOutline, trashOutline } from 'ionicons/icons';
+import { addOutline, cloudDownloadOutline, cloudUploadOutline, printOutline, refreshOutline, trashOutline } from 'ionicons/icons';
 import { printReceipts } from '../components/Receipt';
 import { useTheme } from '../theme/useTheme';
 import { ThemeChoice } from '../theme/theme';
 import { demoData, emptyData, useStore } from '../data/store';
-import { AppData, FISCAL_CATEGORIES, Settings } from '../data/types';
-import { currentYear, downloadFile, euros } from '../data/utils';
+import { AppData, FeeRate, FISCAL_CATEGORIES, Settings } from '../data/types';
+import { currentYear, downloadFile, euros, uid } from '../data/utils';
 
 const SettingsPage: React.FC = () => {
   const store = useStore();
-  const { settings, updateSettings, replaceAll } = store;
+  const { settings, members, updateSettings, replaceAll } = store;
   const [form, setForm] = useState(settings);
   const fileRef = useRef<HTMLInputElement>(null);
   const [presentAlert] = useIonAlert();
@@ -41,7 +41,21 @@ const SettingsPage: React.FC = () => {
 
   useEffect(() => setForm(settings), [settings]);
 
+  const ratesOk = form.feeRates.every((r) => r.label.trim() !== '' && r.amount > 0);
   const dirty = JSON.stringify(form) !== JSON.stringify(settings);
+  const setRate = (id: string, patch: Partial<FeeRate>) =>
+    setForm({ ...form, feeRates: form.feeRates.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
+  const addRate = () => setForm({ ...form, feeRates: [...form.feeRates, { id: uid(), label: '', amount: 0 }] });
+  const removeRate = (id: string) => {
+    const used = members.filter((m) => m.feeRateId === id).length;
+    const doRemove = () => setForm((f) => ({ ...f, feeRates: f.feeRates.filter((r) => r.id !== id) }));
+    if (!used) return doRemove();
+    presentAlert({
+      header: 'Supprimer ce tarif ?',
+      message: `${used} membre(s) utilisent ce tarif ; ils passeront au tarif par défaut.`,
+      buttons: [{ text: 'Annuler', role: 'cancel' }, { text: 'Supprimer', role: 'destructive', handler: doRemove }],
+    });
+  };
   const field = <K extends keyof Settings>(k: K) => (e: CustomEvent<{ value?: string | null }>) =>
     setForm({ ...form, [k]: e.detail.value ?? '' });
 
@@ -60,7 +74,12 @@ const SettingsPage: React.FC = () => {
     presentToast({ message, duration: 2000, color, position: 'top' });
 
   const save = () => {
-    updateSettings({ ...form, assoName: form.assoName.trim() || 'Mon Association' });
+    updateSettings({
+      ...form,
+      assoName: form.assoName.trim() || 'Mon Association',
+      feeRates: form.feeRates.map((r) => ({ ...r, label: r.label.trim() })),
+      defaultFee: form.feeRates[0]?.amount ?? form.defaultFee,
+    });
     toast('Paramètres enregistrés');
   };
 
@@ -131,12 +150,53 @@ const SettingsPage: React.FC = () => {
             <IonInput label="Nom de l'association" labelPlacement="stacked" value={form.assoName} onIonInput={(e) => setForm({ ...form, assoName: e.detail.value ?? '' })} />
           </IonItem>
           <IonItem>
-            <IonInput label="Cotisation annuelle par défaut (€)" labelPlacement="stacked" type="number" min="0" step="0.01" value={form.defaultFee} onIonInput={(e) => setForm({ ...form, defaultFee: Number(e.detail.value) || 0 })} />
-          </IonItem>
-          <IonItem>
             <IonInput label="Solde initial du compte (€)" labelPlacement="stacked" type="number" step="0.01" value={form.openingBalance} onIonInput={(e) => setForm({ ...form, openingBalance: Number(e.detail.value) || 0 })} />
           </IonItem>
         </IonList>
+        <IonList inset>
+          <IonListHeader>
+            <IonLabel>Tarifs de cotisation</IonLabel>
+            <IonButton size="small" onClick={addRate}>
+              <IonIcon icon={addOutline} slot="start" /> Ajouter
+            </IonButton>
+          </IonListHeader>
+          {form.feeRates.map((r, i) => (
+            <IonItem key={r.id} className="fee-rate">
+              <IonInput
+                label={i === 0 ? 'Libellé (tarif par défaut)' : 'Libellé'}
+                labelPlacement="stacked"
+                placeholder="ex. Réduit, Famille…"
+                value={r.label}
+                onIonInput={(e) => setRate(r.id, { label: e.detail.value ?? '' })}
+              />
+              <IonInput
+                className="fee-amount"
+                label="Montant (€)"
+                labelPlacement="stacked"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="0.01"
+                value={r.amount}
+                onIonInput={(e) => setRate(r.id, { amount: Number(e.detail.value) || 0 })}
+              />
+              <IonButton
+                slot="end"
+                fill="clear"
+                color="danger"
+                aria-label={`Supprimer le tarif ${r.label}`}
+                disabled={form.feeRates.length === 1}
+                onClick={() => removeRate(r.id)}
+              >
+                <IonIcon slot="icon-only" icon={trashOutline} />
+              </IonButton>
+            </IonItem>
+          ))}
+        </IonList>
+        <IonNote className="ion-padding-horizontal" style={{ display: 'block' }}>
+          Le premier tarif est proposé par défaut. Chaque membre peut avoir son propre tarif (fiche du membre). Modifier un tarif ne change pas les cotisations déjà enregistrées.
+        </IonNote>
+
         <IonList inset>
           <IonListHeader><IonLabel>Reçus de cotisation</IonLabel></IonListHeader>
           <IonItem>
@@ -187,7 +247,7 @@ const SettingsPage: React.FC = () => {
           vous pouvez interroger l'administration fiscale (procédure de rescrit).
         </IonNote>
         <div className="ion-padding">
-          <IonButton expand="block" disabled={!dirty} onClick={save}>Enregistrer</IonButton>
+          <IonButton expand="block" disabled={!dirty || !ratesOk} onClick={save}>Enregistrer</IonButton>
         </div>
 
         <IonList inset>

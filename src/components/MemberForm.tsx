@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { IonInput, IonItem, IonList, IonSelect, IonSelectOption, IonTextarea, IonToggle } from '@ionic/react';
 import FormModal from './FormModal';
 import { Member, ROLES, Role } from '../data/types';
-import { today, uid } from '../data/utils';
+import { euros, today, uid } from '../data/utils';
 import { useStore } from '../data/store';
 
 const blank = (): Member => ({
@@ -25,7 +25,7 @@ interface Props {
 }
 
 const MemberForm: React.FC<Props> = ({ isOpen, member, onClose }) => {
-  const { saveMember } = useStore();
+  const { saveMember, settings } = useStore();
   const [m, setM] = useState<Member>(blank);
 
   useEffect(() => {
@@ -77,6 +77,13 @@ const MemberForm: React.FC<Props> = ({ isOpen, member, onClose }) => {
           <IonSelect label="Rôle" value={m.role} onIonChange={(e) => set('role', e.detail.value as Role)}>
             {ROLES.map((r) => (
               <IonSelectOption key={r} value={r}>{r}</IonSelectOption>
+            ))}
+          </IonSelect>
+        </IonItem>
+        <IonItem>
+          <IonSelect label="Tarif de cotisation" interface="action-sheet" value={m.feeRateId ?? settings.feeRates[0]?.id} onIonChange={(e) => set('feeRateId', e.detail.value)}>
+            {settings.feeRates.map((r) => (
+              <IonSelectOption key={r.id} value={r.id}>{r.label} – {euros(r.amount)}</IonSelectOption>
             ))}
           </IonSelect>
         </IonItem>

@@ -58,6 +58,7 @@ const MemberDetail: React.FC<RouteComponentProps<{ id: string }>> = ({ match, hi
     );
   }
 
+  const feeRate = settings.feeRates.find((r) => r.id === m.feeRateId) ?? settings.feeRates[0];
   const subs = subscriptions.filter((s) => s.memberId === m.id).sort((a, b) => b.year - a.year);
   const memberEvents = events.filter((e) => e.participantIds.includes(m.id)).sort((a, b) => b.date.localeCompare(a.date));
   const ok = isUpToDate(m.id, year);
@@ -108,6 +109,7 @@ const MemberDetail: React.FC<RouteComponentProps<{ id: string }>> = ({ match, hi
           <div className="avatar-initials large">{initials(m.firstName, m.lastName)}</div>
           <h2 style={{ margin: '4px 0' }}>{m.firstName} {m.lastName}</h2>
           <IonText color="medium">{m.role} · membre depuis le {formatDate(m.joinDate)}</IonText>
+          {feeRate && <div><IonText color="medium">Tarif : {feeRate.label} ({euros(feeRate.amount)})</IonText></div>}
           <div style={{ marginTop: 8 }}>
             {!m.active ? (
               <IonBadge color="medium">Inactif</IonBadge>
@@ -159,7 +161,7 @@ const MemberDetail: React.FC<RouteComponentProps<{ id: string }>> = ({ match, hi
                 <IonIcon icon={documentTextOutline} slot="start" color="medium" />
                 <IonLabel>
                   <h3>Année {s.year}</h3>
-                  <p>{formatDate(s.date)} · {s.method} · reçu n° {s.receiptNumber}</p>
+                  <p>{s.rateLabel ? `${s.rateLabel} · ` : ''}{formatDate(s.date)} · {s.method} · reçu n° {s.receiptNumber}</p>
                 </IonLabel>
                 <span slot="end" className="amount in">{euros(s.amount)}</span>
               </IonItem>

@@ -86,6 +86,7 @@ export const ReceiptDocument: React.FC<DocProps> = ({ sub, member, settings }) =
           <tbody>
             <tr><td>Adhérent</td><td>{name}</td></tr>
             {member?.email && <tr><td>E-mail</td><td>{member.email}</td></tr>}
+            {sub.rateLabel && <tr><td>Tarif</td><td>{sub.rateLabel}</td></tr>}
             <tr><td>Période couverte</td><td>du {formatDate(`${sub.year}-01-01`)} au {formatDate(end)}</td></tr>
             <tr><td>Date du paiement</td><td>{formatDate(sub.date)}</td></tr>
             <tr><td>Moyen de paiement</td><td>{sub.method}</td></tr>
@@ -122,6 +123,7 @@ export const receiptText = ({ sub, member, settings }: DocProps): string => {
     '',
     `${settings.assoName} certifie avoir reçu de ${name} la somme de ${euros(sub.amount)} (${eurosInWords(sub.amount)}) au titre de sa cotisation annuelle ${sub.year}.`,
     '',
+    ...(sub.rateLabel ? [`Tarif : ${sub.rateLabel}`] : []),
     `Date du paiement : ${formatDate(sub.date)}`,
     `Moyen de paiement : ${sub.method}`,
     '',

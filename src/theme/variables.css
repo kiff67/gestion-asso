@@ -206,3 +206,7 @@ ion-content.paper-backdrop { --background: #e6f0f0; }
   max-width: 100%;
 }
 .ion-palette-dark .logo-banner { box-shadow: none; }
+
+/* Réglages : un tarif = libellé + montant sur une ligne */
+.fee-rate ion-input { flex: 1 1 auto; }
+.fee-rate ion-input.fee-amount { flex: 0 0 110px; margin-left: 12px; }
