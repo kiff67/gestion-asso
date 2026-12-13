@@ -254,3 +254,93 @@ ion-content.paper-backdrop { --background: #e6f0f0; }
 /* Réglages : un tarif = libellé + montant sur une ligne */
 .fee-rate ion-input { flex: 1 1 auto; }
 .fee-rate ion-input.fee-amount { flex: 0 0 110px; margin-left: 12px; }
+
+/* ======================================================================
+   Mise en page générale
+   ====================================================================== */
+
+/* Fond légèrement teinté : les cartes et listes blanches ressortent */
+:root:not(.ion-palette-dark) {
+  --ion-background-color: #f2f7f7;
+  --ion-background-color-rgb: 242, 247, 247;
+  --ion-item-background: #ffffff;
+  --ion-card-background: #ffffff;
+}
+:root:not(.ion-palette-dark) ion-searchbar { --background: #ffffff; }
+/* Les fenêtres (formulaires) gardent un fond blanc pour l'en-tête */
+:root:not(.ion-palette-dark) ion-modal ion-toolbar { --background: #ffffff; }
+
+/* Cartes : coins arrondis, ombre douce, mêmes marges partout */
+ion-card {
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(0, 60, 64, 0.06), 0 6px 18px rgba(0, 60, 64, 0.07);
+  margin: 12px 16px;
+}
+.ion-palette-dark ion-card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+ion-card-title { --color: var(--ion-text-color, #1a1a1a); font-weight: 700; }
+
+/* Chiffres clés : liseré de couleur en haut */
+.stat-grid ion-card { border-top: 4px solid var(--sf-teal); }
+.stat-grid ion-card:nth-child(2) { border-top-color: var(--sf-teal-light); }
+.stat-grid ion-card:nth-child(3) { border-top-color: var(--sf-green); }
+.stat-grid ion-card:nth-child(4) { border-top-color: #0b5459; }
+.ion-palette-dark .stat-grid ion-card:nth-child(4) { border-top-color: #9fdcdf; }
+
+/* Titres de section (Cotisations, Dons…) */
+ion-list-header {
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  color: var(--sf-teal);
+}
+.ion-palette-dark ion-list-header { color: #6cc4c7; }
+
+/* Listes en carte (inset) : mêmes arrondis que les cartes */
+ion-list.list-inset, ion-list[inset="true"] {
+  border-radius: 14px !important;
+  box-shadow: 0 1px 2px rgba(0, 60, 64, 0.05);
+}
+
+/* Bandeau du logo : sans cadre gris */
+.logo-banner { border-radius: 14px; }
+
+/* Espace sous le bouton « + » pour ne pas masquer la dernière ligne */
+ion-router-outlet > .ion-page > ion-content:has(> ion-fab) { --padding-bottom: 88px; }
+
+/* Grand écran : contenu centré sur 1100 px au lieu de toute la largeur */
+@media (min-width: 1180px) {
+  ion-router-outlet > .ion-page > ion-content {
+    --padding-start: calc((100% - 1100px) / 2);
+    --padding-end: calc((100% - 1100px) / 2);
+  }
+  ion-router-outlet > .ion-page > ion-header ion-toolbar {
+    --padding-start: calc((100% - 1100px) / 2);
+    --padding-end: calc((100% - 1100px) / 2);
+  }
+  /* barres secondaires (recherche, filtres) alignées sur les cartes */
+  ion-router-outlet > .ion-page > ion-header ion-toolbar:not([color]) {
+    --padding-start: calc((100% - 1100px) / 2 + 16px);
+    --padding-end: calc((100% - 1100px) / 2 + 16px);
+  }
+  ion-router-outlet > .ion-page > ion-header ion-toolbar:not([color]) ion-searchbar {
+    padding-inline: 0;
+  }
+  ion-router-outlet > .ion-page > ion-content ion-fab.fab-horizontal-end {
+    right: calc((100% - 1100px) / 2 + 8px);
+  }
+  ion-router-outlet > .ion-page > ion-content ion-list:not(.list-inset) {
+    border-radius: 14px;
+    margin: 8px 16px;
+    overflow: hidden;
+  }
+}
+
+/* Téléphone (iOS) : bouton clair/sombre aligné sur les autres onglets */
+html.ios .theme-toggle { justify-content: flex-start; padding-top: 9px; gap: 2px; }
+html.ios .theme-toggle ion-icon { font-size: 26px; }
+html.ios .theme-toggle span { font-size: 10px; font-weight: 500; }
+@media (min-width: 768px) {
+  html.ios .theme-toggle { justify-content: center; padding-top: 0; gap: 6px; }
+  html.ios .theme-toggle ion-icon { font-size: 18px; }
+  html.ios .theme-toggle span { font-size: 14px; }
+}
