@@ -1,5 +1,6 @@
-# Compile l'application à chaque push sur main et publie le résultat (dossier dist)
-# sur la branche « deploy », que l'hébergement (Plesk) récupère via Git.
+# Compile l'application à chaque push sur main et publie le résultat (dossier dist) :
+#  - dans le dossier dist/ de la branche main (Plesk récupère main et sert httpdocs/dist) ;
+#  - sur la branche « deploy » (ancienne méthode, gardée le temps de la transition).
 name: Publier la branche deploy
 
 on:
@@ -50,3 +51,17 @@ jobs:
           fi
           git commit -m "Build de ${GITHUB_SHA::7}"
           git push origin deploy
+
+      # Déploiement « avec les sources » : la version compilée est aussi enregistrée
+      # dans le dossier dist/ de la branche main. Plesk récupère main et sert dist/.
+      - name: Enregistrer dist dans la branche main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -A dist
+          if git diff --cached --quiet; then
+            echo "dist déjà à jour."
+            exit 0
+          fi
+          git commit -m "Site compilé (dist) de ${GITHUB_SHA::7} [skip ci]"
+          git push origin HEAD:main || echo "main a bougé entre-temps : le prochain push mettra dist à jour."

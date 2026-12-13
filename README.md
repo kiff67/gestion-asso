@@ -30,17 +30,27 @@ L'application est un **site statique** : il n'y a pas de serveur Node à lancer.
 On compile avec `npm run build`, puis on publie le contenu du dossier `dist/`.
 Ne lancez jamais les fichiers de `src/` avec Node (erreur « Missing initializer in const declaration »).
 
-### Plesk (Windows / IIS)
+### Plesk (Windows / IIS) — déploiement avec les sources
 
-La branche **`deploy`** contient la version compilée, prête à servir. Elle est régénérée
-automatiquement par GitHub Actions (`.github/workflows/deploy-branch.yml`) à chaque push sur `main`.
+La branche **`main`** contient les sources **et** le site compilé dans `dist/`.
+À chaque push sur `main`, GitHub Actions (`.github/workflows/deploy-branch.yml`) recompile
+l'application et enregistre le résultat dans `dist/` (commit « Site compilé (dist) … »).
+Le serveur n'a donc rien à compiler et Node.js n'est pas nécessaire.
 
 Dans Plesk, pour le domaine :
 1. **Node.js** : désactivé (sinon iisnode tente d'exécuter les sources et renvoie une erreur 500).
-2. **Git** : dépôt `kiff67/gestion-asso`, branche `deploy`, déploiement automatique, chemin `httpdocs`.
-3. Le `web.config` fourni (copié depuis `public/`) sert les fichiers en statique et renvoie
+2. **Git** : dépôt `kiff67/gestion-asso`, branche **`main`**, chemin `httpdocs`.
+3. **Racine du document** (Hébergement → Paramètres d'hébergement) : `httpdocs\dist` (recommandé).
+   Si elle reste sur `httpdocs`, le `web.config` placé à la racine du dépôt envoie toutes les
+   requêtes vers `dist/` : les sources et le dossier `.git` ne sont jamais servis.
+4. `dist/web.config` (copié depuis `public/`) sert les fichiers en statique et renvoie
    `index.html` pour les adresses de l'application (`/membres/123`…). Il nécessite le module
    IIS URL Rewrite, installé en standard sur Plesk Windows.
+
+Après une modification, attendez la fin de l'action GitHub (1 à 2 min, onglet « Actions »)
+avant le `git pull` / « Déployer » dans Plesk, sinon `dist/` n'est pas encore à jour.
+
+La branche `deploy` (site compilé seul) est encore mise à jour pendant la transition.
 
 ## Application mobile (Capacitor)
 
