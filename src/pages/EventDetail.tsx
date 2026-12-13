@@ -29,6 +29,7 @@ import { create, location as locationIcon, time, trash } from 'ionicons/icons';
 import { useStore } from '../data/store';
 import { formatDateTime, normalize } from '../data/utils';
 import EventForm from '../components/EventForm';
+import { compareMembers, memberDisplayName, memberSearchText } from '../data/member';
 
 const EventDetail: React.FC<RouteComponentProps<{ id: string }>> = ({ match, history }) => {
   const { events, members, toggleParticipant, deleteEvent } = useStore();
@@ -58,8 +59,8 @@ const EventDetail: React.FC<RouteComponentProps<{ id: string }>> = ({ match, his
   const q = normalize(query);
   const candidates = members
     .filter((m) => m.active || ev.participantIds.includes(m.id))
-    .filter((m) => !q || normalize(`${m.firstName} ${m.lastName}`).includes(q))
-    .sort((a, b) => a.lastName.localeCompare(b.lastName, 'fr'));
+    .filter((m) => !q || memberSearchText(m).includes(q))
+    .sort(compareMembers);
 
   const onToggle = (memberId: string) => {
     if (!ev.participantIds.includes(memberId) && full) {
@@ -135,7 +136,7 @@ const EventDetail: React.FC<RouteComponentProps<{ id: string }>> = ({ match, his
                 onIonChange={() => onToggle(m.id)}
                 justify="space-between"
               >
-                {m.firstName} {m.lastName}
+                {memberDisplayName(m)}
               </IonCheckbox>
             </IonItem>
           ))}

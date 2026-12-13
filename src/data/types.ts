@@ -14,6 +14,24 @@ export interface Member {
   notes: string;
   active: boolean;
   feeRateId?: string; // tarif de cotisation habituel
+  // Membre « entreprise » (absent = particulier, pour les anciennes données)
+  kind?: MemberKind;
+  companyName?: string; // raison sociale
+  siret?: string;
+  website?: string;
+  representatives?: Representative[];
+}
+
+export type MemberKind = 'particulier' | 'entreprise';
+
+/** Personne qui représente une entreprise adhérente. */
+export interface Representative {
+  id: string;
+  firstName: string;
+  lastName: string;
+  position: string; // fonction dans l'entreprise (gérant, chargée de communication…)
+  email: string;
+  phone: string;
 }
 
 export interface Subscription {

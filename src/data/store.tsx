@@ -1,11 +1,12 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { AppData, AssoEvent, DEFAULT_SETTINGS, Donation, Member, Settings, Subscription, Transaction } from './types';
 import { currentYear, uid } from './utils';
+import { memberDisplayName } from './member';
 
 const STORAGE_KEY = 'gestion-asso-data-v1';
 
 const year = currentYear();
-const m1 = uid(), m2 = uid(), m3 = uid(), m4 = uid();
+const m1 = uid(), m2 = uid(), m3 = uid(), m4 = uid(), m5 = uid();
 const s1 = uid(), s2 = uid();
 const d1 = uid(), d2 = uid();
 
@@ -37,13 +38,22 @@ export const demoData = (): AppData => ({
   },
   donations: [
     { id: d1, receiptNumber: `F${year}-0001`, date: `${year}-05-14`, amount: 150, donorKind: 'particulier', memberId: m3, donorName: 'Lopez', donorFirstName: 'Sofia', donorAddress: '8 rue Garibaldi', donorPostalCode: '69003', donorCity: 'Lyon', donorEmail: 'sofia.lopez@example.fr', form: 'Déclaration de don manuel', nature: 'Numéraire', method: 'Virement, prélèvement, carte bancaire', description: '' },
-    { id: d2, receiptNumber: `F${year}-0002`, date: `${year}-09-02`, amount: 500, donorKind: 'entreprise', donorName: 'Boulangerie du Parc SARL', donorFirstName: '', donorAddress: '3 avenue du Parc', donorPostalCode: '69006', donorCity: 'Lyon', donorEmail: '', form: 'Déclaration de don manuel', nature: 'Numéraire', method: 'Chèque', description: '' },
+    { id: d2, receiptNumber: `F${year}-0002`, date: `${year}-09-02`, amount: 500, donorKind: 'entreprise', memberId: m5, donorName: 'Boulangerie du Parc SARL', donorFirstName: '', donorAddress: '3 avenue du Parc', donorPostalCode: '69006', donorCity: 'Lyon', donorEmail: '', form: 'Déclaration de don manuel', nature: 'Numéraire', method: 'Chèque', description: '' },
   ],
   members: [
     { id: m1, firstName: 'Claire', lastName: 'Martin', email: 'claire.martin@example.fr', phone: '06 12 34 56 78', address: '12 rue des Lilas, Lyon', role: 'Président', joinDate: `${year - 3}-09-15`, notes: '', active: true },
     { id: m2, firstName: 'Thomas', lastName: 'Bernard', email: 'thomas.b@example.fr', phone: '06 98 76 54 32', address: '', role: 'Trésorier', joinDate: `${year - 2}-01-10`, notes: '', active: true },
     { id: m3, firstName: 'Sofia', lastName: 'Lopez', email: 'sofia.lopez@example.fr', phone: '07 11 22 33 44', address: '', role: 'Secrétaire', joinDate: `${year - 1}-03-02`, notes: 'Gère la newsletter', active: true },
     { id: m4, firstName: 'Lucas', lastName: 'Petit', email: 'lucas.petit@example.fr', phone: '', address: '', role: 'Membre', joinDate: `${year}-02-20`, notes: '', active: true, feeRateId: 'reduit' },
+    {
+      id: m5, kind: 'entreprise', companyName: 'Boulangerie du Parc SARL', siret: '12345678900012', website: 'www.boulangerie-du-parc.example.fr',
+      firstName: '', lastName: '', email: 'contact@boulangerie-du-parc.example.fr', phone: '04 78 00 11 22', address: '3 avenue du Parc, 69006 Lyon',
+      role: 'Membre', joinDate: `${year - 1}-06-01`, notes: 'Partenaire du vide-grenier', active: true, feeRateId: 'bienfaiteur',
+      representatives: [
+        { id: uid(), firstName: 'Anne', lastName: 'Klein', position: 'Gérante', email: 'anne.klein@boulangerie-du-parc.example.fr', phone: '06 45 67 89 10' },
+        { id: uid(), firstName: 'Marc', lastName: 'Roth', position: 'Responsable communication', email: 'marc.roth@boulangerie-du-parc.example.fr', phone: '' },
+      ],
+    },
   ],
   subscriptions: [
     { id: s1, memberId: m1, year, amount: 30, date: `${year}-01-12`, method: 'Virement' },
@@ -191,7 +201,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       balance,
       memberName: (id) => {
         const m = memberMap.get(id);
-        return m ? `${m.firstName} ${m.lastName}` : 'Membre supprimé';
+        return m ? memberDisplayName(m) : 'Membre supprimé';
       },
       isUpToDate: (memberId, y = currentYear()) =>
         data.subscriptions.some((s) => s.memberId === memberId && s.year === y),
@@ -212,7 +222,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           const tx: Transaction = {
             id: uid(),
             type: 'recette',
-            label: `Cotisation ${s.year} – ${m ? `${m.firstName} ${m.lastName}` : ''}`,
+            label: `Cotisation ${s.year} – ${m ? memberDisplayName(m) : ''}`,
             amount: s.amount,
             date: s.date,
             category: 'Cotisations',

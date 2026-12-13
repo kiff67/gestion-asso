@@ -36,8 +36,12 @@ export const downloadFile = (filename: string, content: string, mime = 'text/pla
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  // libérer le fichier un peu plus tard : le révoquer tout de suite peut annuler le téléchargement
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 };
 
 export const toCsv = (rows: (string | number)[][]): string =>

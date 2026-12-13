@@ -22,9 +22,23 @@ import {
   IonToolbar,
   useIonAlert,
 } from '@ionic/react';
-import { add, call, calendarOutline, create, documentTextOutline, heartOutline, home, mail, trash } from 'ionicons/icons';
+import {
+  add,
+  business,
+  call,
+  calendarOutline,
+  create,
+  documentTextOutline,
+  globeOutline,
+  heartOutline,
+  home,
+  businessOutline,
+  mail,
+  trash,
+} from 'ionicons/icons';
 import { useStore } from '../data/store';
-import { currentYear, euros, formatDate, initials } from '../data/utils';
+import { currentYear, euros, formatDate } from '../data/utils';
+import { isCompany, memberDisplayName, memberInitials, personName, representativesOf } from '../data/member';
 import MemberForm from '../components/MemberForm';
 import SubscriptionForm from '../components/SubscriptionForm';
 import ReceiptModal from '../components/Receipt';
@@ -58,6 +72,8 @@ const MemberDetail: React.FC<RouteComponentProps<{ id: string }>> = ({ match, hi
     );
   }
 
+  const company = isCompany(m);
+  const reps = representativesOf(m);
   const feeRate = settings.feeRates.find((r) => r.id === m.feeRateId) ?? settings.feeRates[0];
   const subs = subscriptions.filter((s) => s.memberId === m.id).sort((a, b) => b.year - a.year);
   const memberEvents = events.filter((e) => e.participantIds.includes(m.id)).sort((a, b) => b.date.localeCompare(a.date));
@@ -67,7 +83,7 @@ const MemberDetail: React.FC<RouteComponentProps<{ id: string }>> = ({ match, hi
   const confirmDelete = () =>
     presentAlert({
       header: 'Supprimer le membre ?',
-      message: `${m.firstName} ${m.lastName} sera supprimé(e). L'historique comptable est conservé.`,
+      message: `${memberDisplayName(m)} sera supprimé(e). L'historique comptable est conservé.`,
       buttons: [
         { text: 'Annuler', role: 'cancel' },
         {
@@ -96,7 +112,7 @@ const MemberDetail: React.FC<RouteComponentProps<{ id: string }>> = ({ match, hi
       <IonHeader>
         <IonToolbar color="primary">
           <IonButtons slot="start"><IonBackButton defaultHref="/membres" /></IonButtons>
-          <IonTitle>{m.firstName} {m.lastName}</IonTitle>
+          <IonTitle>{memberDisplayName(m)}</IonTitle>
           <IonButtons slot="end">
             <IonButton onClick={() => setEditOpen(true)} aria-label="Modifier">
               <IonIcon slot="icon-only" icon={create} />
@@ -106,8 +122,11 @@ const MemberDetail: React.FC<RouteComponentProps<{ id: string }>> = ({ match, hi
       </IonHeader>
       <IonContent>
         <div className="ion-text-center ion-padding">
-          <div className="avatar-initials large">{initials(m.firstName, m.lastName)}</div>
-          <h2 style={{ margin: '4px 0' }}>{m.firstName} {m.lastName}</h2>
+          <div className={`avatar-initials large${company ? ' company' : ''}`}>
+            {company ? <IonIcon icon={business} aria-label="Entreprise" /> : memberInitials(m)}
+          </div>
+          <h2 style={{ margin: '4px 0' }}>{memberDisplayName(m)}</h2>
+          {company && <div className="kind-badge"><IonBadge color="tertiary">Entreprise</IonBadge></div>}
           <IonText color="medium">{m.role} · membre depuis le {formatDate(m.joinDate)}</IonText>
           {feeRate && <div><IonText color="medium">Tarif : {feeRate.label} ({euros(feeRate.amount)})</IonText></div>}
           <div style={{ marginTop: 8 }}>
@@ -138,12 +157,57 @@ const MemberDetail: React.FC<RouteComponentProps<{ id: string }>> = ({ match, hi
               <IonLabel className="ion-text-wrap">{m.address}</IonLabel>
             </IonItem>
           )}
+          {company && m.siret && (
+            <IonItem>
+              <IonIcon icon={businessOutline} slot="start" color="primary" />
+              <IonLabel>
+                <p>SIRET</p>
+                <h3>{m.siret.replace(/^(\d{3})(\d{3})(\d{3})(\d{5})?$/, (_, a, b, c, d) => [a, b, c, d].filter(Boolean).join(' '))}</h3>
+              </IonLabel>
+            </IonItem>
+          )}
+          {company && m.website && (
+            <IonItem href={/^https?:\/\//.test(m.website) ? m.website : `https://${m.website}`} target="_blank" rel="noopener noreferrer">
+              <IonIcon icon={globeOutline} slot="start" color="primary" />
+              <IonLabel>{m.website.replace(/^https?:\/\//, '')}</IonLabel>
+            </IonItem>
+          )}
           {m.notes && (
             <IonItem>
               <IonLabel className="ion-text-wrap"><p>{m.notes}</p></IonLabel>
             </IonItem>
           )}
         </IonList>
+
+        {company && (
+          <IonList inset>
+            <IonListHeader>
+              <IonLabel>Représentants ({reps.length})</IonLabel>
+              <IonButton size="small" onClick={() => setEditOpen(true)}>
+                <IonIcon icon={create} slot="start" /> Modifier
+              </IonButton>
+            </IonListHeader>
+            {reps.length === 0 && (
+              <IonItem><IonLabel color="medium">Aucun représentant. Ajoutez-en un avec « Modifier ».</IonLabel></IonItem>
+            )}
+            {reps.map((r, i) => (
+              <IonItem key={r.id} lines={i === reps.length - 1 ? 'none' : 'full'}>
+                <div slot="start" className="avatar-initials">{`${r.firstName.charAt(0)}${r.lastName.charAt(0)}`.toUpperCase()}</div>
+                <IonLabel className="ion-text-wrap">
+                  <h3>
+                    {personName(r)}
+                    {i === 0 && reps.length > 1 && <IonBadge color="light" className="rep-main">principal</IonBadge>}
+                  </h3>
+                  {r.position && <p>{r.position}</p>}
+                  <p className="rep-contacts">
+                    {r.email && <a href={`mailto:${r.email}`}><IonIcon icon={mail} /> {r.email}</a>}
+                    {r.phone && <a href={`tel:${r.phone.replace(/\s/g, '')}`}><IonIcon icon={call} /> {r.phone}</a>}
+                  </p>
+                </IonLabel>
+              </IonItem>
+            ))}
+          </IonList>
+        )}
 
         <IonList inset>
           <IonListHeader>

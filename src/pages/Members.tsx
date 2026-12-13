@@ -4,6 +4,7 @@ import {
   IonBadge,
   IonButton,
   IonButtons,
+  IonChip,
   IonContent,
   IonFab,
   IonFabButton,
@@ -23,9 +24,19 @@ import {
   IonToolbar,
   useIonAlert,
 } from '@ionic/react';
-import { add, downloadOutline, peopleOutline, trash } from 'ionicons/icons';
+import { add, business, downloadOutline, peopleOutline, person, trash } from 'ionicons/icons';
 import { useStore } from '../data/store';
-import { currentYear, downloadFile, initials, normalize, toCsv } from '../data/utils';
+import { currentYear, downloadFile, normalize, toCsv } from '../data/utils';
+import { MemberKind } from '../data/types';
+import {
+  compareMembers,
+  isCompany,
+  memberDisplayName,
+  memberInitials,
+  memberSearchText,
+  personName,
+  representativesOf,
+} from '../data/member';
 import MemberForm from '../components/MemberForm';
 
 type Filter = 'tous' | 'ajour' | 'retard' | 'inactifs';
@@ -35,6 +46,7 @@ const Members: React.FC = () => {
   const location = useLocation();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('tous');
+  const [kind, setKind] = useState<'tous' | MemberKind>('tous');
   const [formOpen, setFormOpen] = useState(false);
   const [presentAlert] = useIonAlert();
   const year = currentYear();
@@ -54,15 +66,24 @@ const Members: React.FC = () => {
         if (filter === 'retard') return !isUpToDate(m.id, year);
         return true;
       })
-      .filter((m) => !q || normalize(`${m.firstName} ${m.lastName} ${m.email} ${m.role}`).includes(q))
-      .sort((a, b) => a.lastName.localeCompare(b.lastName, 'fr') || a.firstName.localeCompare(b.firstName, 'fr'));
-  }, [members, query, filter, isUpToDate, year]);
+      .filter((m) => kind === 'tous' || (kind === 'entreprise') === isCompany(m))
+      .filter((m) => !q || memberSearchText(m).includes(q))
+      .sort(compareMembers);
+  }, [members, query, filter, kind, isUpToDate, year]);
+  const companyCount = members.filter(isCompany).length;
 
   const exportCsv = () => {
     const rows = [
-      ['Nom', 'Prénom', 'E-mail', 'Téléphone', 'Adresse', 'Rôle', 'Adhésion', 'Actif', `Cotisation ${year}`],
-      ...members.map((m) => [
-        m.lastName, m.firstName, m.email, m.phone, m.address, m.role, m.joinDate,
+      ['Type', 'Nom / Raison sociale', 'Prénom', 'SIRET', 'Représentants', 'E-mail', 'Téléphone', 'Adresse', 'Rôle', 'Adhésion', 'Actif', `Cotisation ${year}`],
+      ...[...members].sort(compareMembers).map((m) => [
+        isCompany(m) ? 'Entreprise' : 'Particulier',
+        isCompany(m) ? memberDisplayName(m) : m.lastName,
+        isCompany(m) ? '' : m.firstName,
+        m.siret ?? '',
+        representativesOf(m)
+          .map((r) => [personName(r), r.position, r.email, r.phone].filter(Boolean).join(' – '))
+          .join(' | '),
+        m.email, m.phone, m.address, m.role, m.joinDate,
         m.active ? 'Oui' : 'Non', isUpToDate(m.id, year) ? 'À jour' : 'Non payée',
       ]),
     ];
@@ -103,6 +124,19 @@ const Members: React.FC = () => {
         </IonToolbar>
       </IonHeader>
       <IonContent>
+        <div className="kind-chips" role="group" aria-label="Type de membre">
+          {([
+            ['tous', `Tous (${members.length})`],
+            ['particulier', `Particuliers (${members.length - companyCount})`],
+            ['entreprise', `Entreprises (${companyCount})`],
+          ] as const).map(([k, label]) => (
+            <IonChip key={k} outline={kind !== k} color={kind === k ? 'primary' : 'medium'} onClick={() => setKind(k)} aria-pressed={kind === k}>
+              {k === 'entreprise' && <IonIcon icon={business} />}
+              {k === 'particulier' && <IonIcon icon={person} />}
+              <IonLabel>{label}</IonLabel>
+            </IonChip>
+          ))}
+        </div>
         {list.length === 0 ? (
           <div className="empty-state">
             <IonIcon icon={peopleOutline} />
@@ -115,10 +149,16 @@ const Members: React.FC = () => {
               return (
                 <IonItemSliding key={m.id}>
                   <IonItem routerLink={`/membres/${m.id}`} detail>
-                    <div slot="start" className="avatar-initials">{initials(m.firstName, m.lastName)}</div>
+                    <div slot="start" className={`avatar-initials${isCompany(m) ? ' company' : ''}`}>
+                      {isCompany(m) ? <IonIcon icon={business} aria-label="Entreprise" /> : memberInitials(m)}
+                    </div>
                     <IonLabel>
-                      <h2>{m.firstName} {m.lastName}</h2>
-                      <p>{m.role}{m.email ? ` · ${m.email}` : ''}</p>
+                      <h2>{memberDisplayName(m)}</h2>
+                      <p>
+                        {isCompany(m)
+                          ? representativesOf(m).map(personName).join(', ') || 'Aucun représentant'
+                          : `${m.role}${m.email ? ` · ${m.email}` : ''}`}
+                      </p>
                     </IonLabel>
                     {!m.active ? (
                       <IonBadge slot="end" color="medium">Inactif</IonBadge>
@@ -127,7 +167,7 @@ const Members: React.FC = () => {
                     )}
                   </IonItem>
                   <IonItemOptions side="end">
-                    <IonItemOption color="danger" onClick={() => confirmDelete(m.id, `${m.firstName} ${m.lastName}`)}>
+                    <IonItemOption color="danger" onClick={() => confirmDelete(m.id, memberDisplayName(m))}>
                       <IonIcon slot="icon-only" icon={trash} />
                     </IonItemOption>
                   </IonItemOptions>

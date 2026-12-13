@@ -16,6 +16,7 @@ import { copyOutline, mailOutline, printOutline } from 'ionicons/icons';
 import { Member, Settings, Subscription } from '../data/types';
 import { euros, eurosInWords, formatDate } from '../data/utils';
 import { LOGO_SRC } from '../assets/logo';
+import { memberContactEmail, memberDisplayName, representedBy } from '../data/member';
 
 interface DocProps {
   sub: Subscription;
@@ -51,7 +52,8 @@ export const RECEIPT_CSS = `
 
 /** Le reçu lui-même : uniquement du HTML statique, imprimable tel quel. */
 export const ReceiptDocument: React.FC<DocProps> = ({ sub, member, settings }) => {
-  const name = member ? `${member.firstName} ${member.lastName}` : 'Membre supprimé';
+  const name = member ? memberDisplayName(member) : 'Membre supprimé';
+  const rep = member ? representedBy(member) : '';
   const end = new Date(sub.year, 11, 31).toISOString().slice(0, 10);
   return (
     <div className="rc">
@@ -84,8 +86,9 @@ export const ReceiptDocument: React.FC<DocProps> = ({ sub, member, settings }) =
         </div>
         <table className="rc-table">
           <tbody>
-            <tr><td>Adhérent</td><td>{name}</td></tr>
-            {member?.email && <tr><td>E-mail</td><td>{member.email}</td></tr>}
+            <tr><td>Adhérent</td><td>{name}{rep && <><br /><small>{rep[0].toUpperCase() + rep.slice(1)}</small></>}</td></tr>
+            {member?.siret && <tr><td>SIRET</td><td>{member.siret}</td></tr>}
+            {member && memberContactEmail(member) && <tr><td>E-mail</td><td>{memberContactEmail(member)}</td></tr>}
             {sub.rateLabel && <tr><td>Tarif</td><td>{sub.rateLabel}</td></tr>}
             <tr><td>Période couverte</td><td>du {formatDate(`${sub.year}-01-01`)} au {formatDate(end)}</td></tr>
             <tr><td>Date du paiement</td><td>{formatDate(sub.date)}</td></tr>
@@ -113,7 +116,8 @@ export const ReceiptDocument: React.FC<DocProps> = ({ sub, member, settings }) =
 
 /** Version texte, pour copier dans un e-mail ou un message. */
 export const receiptText = ({ sub, member, settings }: DocProps): string => {
-  const name = member ? `${member.firstName} ${member.lastName}` : 'Membre supprimé';
+  const name = member ? memberDisplayName(member) : 'Membre supprimé';
+  const rep = member ? representedBy(member) : '';
   return [
     `${settings.assoName.toUpperCase()}`,
     settings.assoAddress,
@@ -121,7 +125,7 @@ export const receiptText = ({ sub, member, settings }: DocProps): string => {
     '',
     `REÇU DE COTISATION ${sub.year} — n° ${sub.receiptNumber ?? ''}`,
     '',
-    `${settings.assoName} certifie avoir reçu de ${name} la somme de ${euros(sub.amount)} (${eurosInWords(sub.amount)}) au titre de sa cotisation annuelle ${sub.year}.`,
+    `${settings.assoName} certifie avoir reçu de ${name}${rep ? `, ${rep},` : ''} la somme de ${euros(sub.amount)} (${eurosInWords(sub.amount)}) au titre de sa cotisation annuelle ${sub.year}.`,
     '',
     ...(sub.rateLabel ? [`Tarif : ${sub.rateLabel}`] : []),
     `Date du paiement : ${formatDate(sub.date)}`,
@@ -193,8 +197,8 @@ const ReceiptModal: React.FC<ModalProps> = ({ isOpen, onClose, sub, member, sett
   };
 
   const mailHref =
-    sub && member?.email
-      ? `mailto:${member.email}?subject=${encodeURIComponent(`Reçu de cotisation ${sub.year} – ${settings.assoName}`)}&body=${encodeURIComponent(text)}`
+    sub && member && memberContactEmail(member)
+      ? `mailto:${memberContactEmail(member)}?subject=${encodeURIComponent(`Reçu de cotisation ${sub.year} – ${settings.assoName}`)}&body=${encodeURIComponent(text)}`
       : undefined;
 
   return (

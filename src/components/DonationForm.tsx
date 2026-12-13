@@ -17,6 +17,7 @@ import { DON_FORMS, DON_METHODS, DON_NATURES, Donation, DonForm, DonMethod, DonN
 import { euros, today, uid } from '../data/utils';
 import { useStore } from '../data/store';
 import { reductionRate } from './FiscalReceipt';
+import { compareMembers, isCompany as isCompanyMember, memberContactEmail, memberDisplayName } from '../data/member';
 
 type Draft = Omit<Donation, 'receiptNumber'> & { receiptNumber?: string };
 
@@ -60,10 +61,10 @@ const DonationForm: React.FC<Props> = ({ isOpen, donation, presetMemberId, onClo
     return {
       ...base,
       memberId: m.id,
-      donorKind: 'particulier',
-      donorName: m.lastName,
-      donorFirstName: m.firstName,
-      donorEmail: m.email,
+      donorKind: isCompanyMember(m) ? 'entreprise' : 'particulier',
+      donorName: isCompanyMember(m) ? memberDisplayName(m) : m.lastName,
+      donorFirstName: isCompanyMember(m) ? '' : m.firstName,
+      donorEmail: memberContactEmail(m),
       donorAddress: match ? match[1] : m.address,
       donorPostalCode: match ? match[2] : base.donorPostalCode,
       donorCity: match ? match[3] : base.donorCity,
@@ -124,9 +125,9 @@ const DonationForm: React.FC<Props> = ({ isOpen, donation, presetMemberId, onClo
             >
               <IonSelectOption value="">Non (donateur extérieur)</IonSelectOption>
               {[...members]
-                .sort((a, b) => a.lastName.localeCompare(b.lastName, 'fr'))
+                .sort(compareMembers)
                 .map((m) => (
-                  <IonSelectOption key={m.id} value={m.id}>{m.lastName} {m.firstName}</IonSelectOption>
+                  <IonSelectOption key={m.id} value={m.id}>{isCompanyMember(m) ? memberDisplayName(m) : `${m.lastName} ${m.firstName}`}</IonSelectOption>
                 ))}
             </IonSelect>
           </IonItem>

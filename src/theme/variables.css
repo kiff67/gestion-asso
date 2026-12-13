@@ -344,3 +344,32 @@ html.ios .theme-toggle span { font-size: 10px; font-weight: 500; }
   html.ios .theme-toggle ion-icon { font-size: 18px; }
   html.ios .theme-toggle span { font-size: 14px; }
 }
+
+/* ---------- Membres : particuliers et entreprises ---------- */
+.avatar-initials.company {
+  background: rgba(157, 205, 156, 0.3);
+  color: #2f6b2e;
+  border-radius: 12px;
+}
+.avatar-initials.company ion-icon { font-size: 22px; }
+.avatar-initials.large.company ion-icon { font-size: 38px; }
+.ion-palette-dark .avatar-initials.company { background: rgba(157, 205, 156, 0.18); color: #b9e0b8; }
+.kind-badge { margin: 2px 0 6px; }
+.kind-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 12px 0;
+}
+.kind-segment { margin: 0 16px 4px; width: auto; }
+.rep-main { margin-left: 8px; font-size: 0.7rem; vertical-align: middle; }
+.rep-contacts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
+.rep-contacts a {
+  color: var(--sf-teal);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ion-palette-dark .rep-contacts a { color: #6cc4c7; }
+.rep-card { margin-top: 8px; }
