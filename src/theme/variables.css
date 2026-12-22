@@ -373,3 +373,67 @@ html.ios .theme-toggle span { font-size: 10px; font-weight: 500; }
 }
 .ion-palette-dark .rep-contacts a { color: #6cc4c7; }
 .rep-card { margin-top: 8px; }
+
+/* ---------- Import de relevé bancaire ---------- */
+ion-modal.bank-import { --width: min(1040px, 100vw); --height: min(92vh, 960px); }
+.bank-choose { max-width: 560px; margin: 24px auto; text-align: center; }
+.bank-choose h2 { font-size: 1.25rem; margin: 8px 0 12px; }
+.bank-choose p { color: var(--ion-color-step-600, #555); line-height: 1.5; }
+.bank-choose-icon { font-size: 56px; color: var(--sf-teal); }
+.bank-error { display: block; margin-top: 12px; }
+.bank-privacy { display: block; margin-top: 24px; font-size: 0.85rem; }
+.bank-intro { margin: 0 4px 8px; }
+.bank-dup-note { display: block; margin: 0 4px 12px; font-size: 0.85rem; }
+.bank-table { background: var(--ion-item-background, #fff); border-radius: 14px; overflow: hidden; }
+.bank-row {
+  display: grid;
+  grid-template-columns: 28px 96px minmax(0, 1fr) 230px 112px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--ion-border-color, #e1e8e8);
+  font-size: 0.9rem;
+}
+.bank-row:last-child { border-bottom: 0; }
+.bank-head { font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ion-color-medium); }
+.bank-row.off .bank-date, .bank-row.off .bank-label-input, .bank-row.off .num { opacity: 0.45; }
+.bank-row.dup-probable { background: rgba(255, 196, 9, 0.08); }
+.bank-row .num { text-align: right; font-variant-numeric: tabular-nums; }
+.bank-date { white-space: nowrap; color: var(--ion-color-medium-shade); font-variant-numeric: tabular-nums; }
+.bank-label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.bank-label-input {
+  flex: 1 1 200px;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 4px 6px;
+}
+.bank-label-input:hover:not(:disabled), .bank-label-input:focus { border-color: var(--ion-border-color, #cfd8d8); outline: none; }
+.bank-label ion-badge { font-size: 0.7rem; }
+.bank-target ion-select { --padding-start: 6px; min-height: 36px; font-size: 0.85rem; }
+.bank-footer { --padding-start: 16px; --padding-end: 12px; }
+.bank-summary { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+.bank-summary .amount { margin-left: 8px; }
+.bank-toolbar ion-segment { max-width: 480px; margin: 0 auto; }
+@media (max-width: 720px) {
+  .bank-row {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-areas: 'check date num' 'check label label' 'check target target';
+    gap: 2px 8px;
+    padding: 8px 10px;
+  }
+  .bank-row > ion-checkbox { grid-area: check; align-self: start; margin-top: 4px; }
+  .bank-date { grid-area: date; font-size: 0.8rem; }
+  .bank-row .num { grid-area: num; }
+  .bank-label { grid-area: label; }
+  .bank-label-input { padding-left: 0; }
+  .bank-target { grid-area: target; }
+  .bank-head { display: none; }
+}
+@media (max-width: 576px) {
+  .hide-sm { display: none; }
+  ion-buttons ion-button:has(.hide-sm) ion-icon[slot='start'] { margin-inline-end: 0; }
+}

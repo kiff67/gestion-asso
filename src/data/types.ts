@@ -90,7 +90,13 @@ export interface Transaction {
   category: Category;
   subscriptionId?: string; // lien automatique avec une cotisation
   donationId?: string; // lien automatique avec un don en numéraire
+  bankRef?: string; // identifiant de la ligne du relevé bancaire importé (évite les doublons)
 }
+
+/** Ligne de relevé bancaire validée, prête à être enregistrée. */
+export type BankImportItem =
+  | { kind: 'operation'; date: string; label: string; amount: number; category: Category; bankRef: string }
+  | { kind: 'cotisation'; date: string; amount: number; memberId: string; year: number; rateLabel?: string; bankRef: string };
 
 // ---------- Dons et reçus fiscaux (rubriques du Cerfa n° 11580) ----------
 export type DonorKind = 'particulier' | 'entreprise';

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { AppData, AssoEvent, DEFAULT_SETTINGS, Donation, Member, Settings, Subscription, Transaction } from './types';
+import { AppData, AssoEvent, BankImportItem, DEFAULT_SETTINGS, Donation, Member, Settings, Subscription, Transaction } from './types';
 import { currentYear, uid } from './utils';
 import { memberDisplayName } from './member';
 
@@ -171,6 +171,8 @@ interface Store extends AppData {
   deleteDonation: (id: string) => void;
   updateSettings: (s: Settings) => void;
   replaceAll: (d: AppData) => void;
+  /** Enregistre en une fois des lignes de relevé bancaire ; renvoie le nombre d'opérations créées. */
+  importBank: (items: BankImportItem[]) => number;
   // valeurs dérivées
   balance: number;
   memberName: (id: string) => string;
@@ -296,6 +298,54 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       updateSettings: (s) => setData((d) => ({ ...d, settings: s })),
       replaceAll: (d) => setData(normalizeData(d)),
+      importBank: (items) => {
+        setData((d) => {
+          const known = new Set(d.transactions.map((t) => t.bankRef).filter(Boolean));
+          const subscriptions = [...d.subscriptions];
+          const transactions = [...d.transactions];
+          items.forEach((it) => {
+            if (known.has(it.bankRef)) return; // déjà importée
+            known.add(it.bankRef);
+            if (it.kind === 'operation') {
+              transactions.push({
+                id: uid(),
+                type: it.amount >= 0 ? 'recette' : 'dépense',
+                label: it.label,
+                amount: Math.abs(it.amount),
+                date: it.date,
+                category: it.category,
+                bankRef: it.bankRef,
+              });
+            } else {
+              const m = d.members.find((x) => x.id === it.memberId);
+              // numéro calculé sur la liste en cours : plusieurs cotisations importées d'un coup restent bien numérotées
+              const s: Subscription = {
+                id: uid(),
+                memberId: it.memberId,
+                year: it.year,
+                amount: it.amount,
+                date: it.date,
+                method: 'Virement',
+                rateLabel: it.rateLabel,
+                receiptNumber: nextReceiptNumber(subscriptions, it.year),
+              };
+              subscriptions.push(s);
+              transactions.push({
+                id: uid(),
+                type: 'recette',
+                label: `Cotisation ${it.year} – ${m ? memberDisplayName(m) : ''}`,
+                amount: it.amount,
+                date: it.date,
+                category: 'Cotisations',
+                subscriptionId: s.id,
+                bankRef: it.bankRef,
+              });
+            }
+          });
+          return { ...d, subscriptions, transactions };
+        });
+        return items.length;
+      },
     };
   }, [data]);
 

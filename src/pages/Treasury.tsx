@@ -28,11 +28,12 @@ import {
   IonToolbar,
   useIonAlert,
 } from '@ionic/react';
-import { add, downloadOutline, heart, link, trash, walletOutline } from 'ionicons/icons';
+import { add, cloudUploadOutline, downloadOutline, heart, link, trash, walletOutline } from 'ionicons/icons';
 import { useStore } from '../data/store';
 import { Transaction } from '../data/types';
 import { currentYear, downloadFile, euros, formatDate, toCsv } from '../data/utils';
 import TransactionForm from '../components/TransactionForm';
+import BankImportModal from '../components/BankImport';
 import ReceiptModal from '../components/Receipt';
 import FiscalReceiptModal from '../components/FiscalReceipt';
 import { Donation, Subscription } from '../data/types';
@@ -48,6 +49,7 @@ const Treasury: React.FC = () => {
   const [filter, setFilter] = useState<Filter>('toutes');
   const [year, setYear] = useState(currentYear());
   const [formOpen, setFormOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | undefined>();
   const [presentAlert] = useIonAlert();
 
@@ -133,8 +135,11 @@ const Treasury: React.FC = () => {
         <IonToolbar color="primary">
           <IonTitle>Trésorerie</IonTitle>
           <IonButtons slot="end">
-            <IonButton routerLink="/dons">
-              <IonIcon slot="start" icon={heart} /> Dons
+            <IonButton onClick={() => setImportOpen(true)} aria-label="Importer un relevé bancaire">
+              <IonIcon slot="start" icon={cloudUploadOutline} /> <span className="hide-sm">Importer</span>
+            </IonButton>
+            <IonButton routerLink="/dons" aria-label="Dons">
+              <IonIcon slot="start" icon={heart} /> <span className="hide-sm">Dons</span>
             </IonButton>
             <IonButton onClick={exportCsv} aria-label="Exporter en CSV">
               <IonIcon slot="icon-only" icon={downloadOutline} />
@@ -251,6 +256,7 @@ const Treasury: React.FC = () => {
             <IonIcon icon={add} />
           </IonFabButton>
         </IonFab>
+        <BankImportModal isOpen={importOpen} onClose={() => setImportOpen(false)} />
         <TransactionForm isOpen={formOpen} transaction={editing} onClose={() => setFormOpen(false)} />
         <FiscalReceiptModal isOpen={!!fiscal} don={fiscal} settings={settings} onClose={() => setFiscal(undefined)} />
         <ReceiptModal

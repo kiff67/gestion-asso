@@ -6,6 +6,7 @@ Application mobile et web pour gérer une association : membres, cotisations, é
 
 - **Accueil** : membres actifs, solde, résultat de l'exercice, taux de cotisations à jour, prochains événements, dernières opérations.
 - **Membres** : particuliers ou entreprises (raison sociale, SIRET, site, un ou plusieurs représentants avec fonction et coordonnées) ; recherche, filtres (à jour / en retard / inactifs), fiche détaillée (contact, rôle, notes), historique des cotisations et des participations, export CSV.
+- **Import bancaire** : relevés CSV (toutes banques, colonnes détectées), OFX/QFX et QIF ; aperçu avant import, catégorie proposée, cotisations reconnues (reçu créé), doublons écartés.
 - **Cotisations** : plusieurs tarifs (normal, réduit, famille…) définis dans les réglages, tarif habituel par membre ; enregistrées depuis la fiche membre ; une recette est créée automatiquement en trésorerie (et supprimée avec la cotisation).
 - **Reçus de cotisation** : numérotés par année (2026-0001…), montant en toutes lettres, impression / PDF, copie, envoi par e-mail, impression groupée par année.
 - **Dons et reçus fiscaux** : dons de particuliers ou d'entreprises (numéraire, en nature, abandon de frais), reçus reprenant les rubriques du Cerfa n° 11580 avec une numérotation dédiée (F2026-0001…). Les reçus restent en « spécimen » tant que l'habilitation et les informations obligatoires ne sont pas renseignées dans les Réglages.
