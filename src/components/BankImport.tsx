@@ -23,7 +23,8 @@ import {
 } from '@ionic/react';
 import { arrowBack, cloudUploadOutline, documentTextOutline, swapVertical } from 'ionicons/icons';
 import { useStore } from '../data/store';
-import { BankImportItem, CATEGORIES, Category, Member } from '../data/types';
+import { BankImportItem, Category, Member } from '../data/types';
+import { categoriesFor } from '../data/categories';
 import {
   BankLine,
   CsvMapping,
@@ -56,7 +57,7 @@ interface Props {
 }
 
 const BankImportModal: React.FC<Props> = ({ isOpen, onClose }) => {
-  const { transactions, members, subscriptions, settings, importBank } = useStore();
+  const { transactions, members, subscriptions, settings, importBank, categories } = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
   const [presentToast] = useIonToast();
 
@@ -431,7 +432,7 @@ const BankImportModal: React.FC<Props> = ({ isOpen, onClose }) => {
                             Cotisation {r.line.date.slice(0, 4)} – {memberDisplayName(r.suggestedMember)}
                           </IonSelectOption>
                         )}
-                        {CATEGORIES.map((c) => (
+                        {categoriesFor(categories, credit ? 'recette' : 'dépense', r.target.startsWith('cotis:') ? undefined : r.target).map((c) => (
                           <IonSelectOption key={c} value={c}>{c}</IonSelectOption>
                         ))}
                         {credit &&

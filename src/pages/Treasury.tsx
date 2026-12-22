@@ -31,9 +31,10 @@ import {
   IonToolbar,
   useIonAlert,
 } from '@ionic/react';
-import { add, checkmark, closeCircle, cloudUploadOutline, downloadOutline, heart, link, trash, walletOutline } from 'ionicons/icons';
+import { add, chatbubbleEllipsesOutline, checkmark, closeCircle, cloudUploadOutline, downloadOutline, heart, link, trash, walletOutline } from 'ionicons/icons';
 import { useStore } from '../data/store';
-import { CATEGORIES, Category, Transaction, TransactionType } from '../data/types';
+import { Category, Transaction, TransactionType } from '../data/types';
+import { categoriesFor } from '../data/categories';
 import { currentYear, downloadFile, euros, formatDate, normalize, toCsv } from '../data/utils';
 import TransactionForm from '../components/TransactionForm';
 import BankImportModal from '../components/BankImport';
@@ -46,7 +47,8 @@ type Filter = 'toutes' | 'recette' | 'dépense';
 const MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
 const Treasury: React.FC = () => {
-  const { transactions, balance, deleteTransaction, subscriptions, members, settings, donations } = useStore();
+  const store = useStore();
+  const { transactions, balance, deleteTransaction, subscriptions, members, settings, donations } = store;
   const [fiscal, setFiscal] = useState<Donation | undefined>();
   const [receipt, setReceipt] = useState<Subscription | undefined>();
   const [filter, setFilter] = useState<Filter>('toutes');
@@ -82,15 +84,22 @@ const Treasury: React.FC = () => {
     yearTx
       .filter((t) => filter === 'toutes' || t.type === filter)
       .forEach((t) => map.set(t.category, (map.get(t.category) ?? 0) + 1));
-    return CATEGORIES.filter((c) => map.has(c) || cats.includes(c)).map((c) => [c, map.get(c) ?? 0] as const);
-  }, [yearTx, filter, cats]);
+    const known = categoriesFor(store.categories, filter === 'toutes' ? undefined : filter);
+    const all = [...known, ...[...map.keys()].filter((c) => !known.includes(c)).sort()];
+    return all.filter((c) => map.has(c) || cats.includes(c)).map((c) => [c, map.get(c) ?? 0] as const);
+  }, [yearTx, filter, cats, store.categories]);
 
   const toggleCat = (c: Category) => setCats((cs) => (cs.includes(c) ? cs.filter((x) => x !== c) : [...cs, c]));
   const q = normalize(query.trim());
   const shown = yearTx
     .filter((t) => filter === 'toutes' || t.type === filter)
     .filter((t) => cats.length === 0 || cats.includes(t.category))
-    .filter((t) => !q || normalize(`${t.label} ${t.category} ${euros(t.amount)}`).includes(q))
+    .filter((t) => {
+      if (!q) return true;
+      // tous les mots cherchés doivent apparaître (libellé, catégorie, commentaire ou montant)
+      const text = normalize(`${t.label} ${t.category} ${t.note ?? ''} ${euros(t.amount)} ${t.amount}`);
+      return q.split(/\s+/).every((w) => text.includes(w));
+    })
     .sort((a, b) => b.date.localeCompare(a.date));
   const filtered = cats.length > 0 || !!q || filter !== 'toutes';
   const shownIn = shown.filter((t) => t.type === 'recette').reduce((s, t) => s + t.amount, 0);
@@ -145,10 +154,10 @@ const Treasury: React.FC = () => {
 
   const exportCsv = () => {
     const rows = [
-      ['Date', 'Type', 'Libellé', 'Catégorie', 'Montant'],
+      ['Date', 'Type', 'Libellé', 'Catégorie', 'Montant', 'Commentaire'],
       ...[...shown]
         .sort((a, b) => a.date.localeCompare(b.date))
-        .map((t) => [t.date, t.type, t.label, t.category, (t.type === 'recette' ? t.amount : -t.amount).toFixed(2).replace('.', ',')]),
+        .map((t) => [t.date, t.type, t.label, t.category, (t.type === 'recette' ? t.amount : -t.amount).toFixed(2).replace('.', ','), t.note ?? '']),
     ];
     const suffix = cats.length === 1 ? `-${normalize(cats[0]).replace(/[^a-z0-9]+/g, '-')}` : filtered ? '-filtre' : '';
     downloadFile(`tresorerie-${year}${suffix}.csv`, toCsv(rows), 'text/csv');
@@ -264,7 +273,7 @@ const Treasury: React.FC = () => {
           </IonItem>
           <IonItem lines="none" className="tx-search">
             <IonSearchbar
-              placeholder="Rechercher un libellé ou un montant"
+              placeholder="Rechercher un libellé, un commentaire ou un montant"
               value={query}
               debounce={150}
               onIonInput={(e) => setQuery(e.detail.value ?? '')}
@@ -321,6 +330,11 @@ const Treasury: React.FC = () => {
                         {t.label} {(t.subscriptionId || t.donationId) && <IonIcon icon={link} color="medium" />}
                       </h3>
                       <p>{formatDate(t.date)} · {t.category}</p>
+                      {t.note && (
+                        <p className="tx-note">
+                          <IonIcon icon={chatbubbleEllipsesOutline} aria-label="Commentaire" /> {t.note}
+                        </p>
+                      )}
                     </IonLabel>
                     <span slot="end" className={`amount ${t.type === 'recette' ? 'in' : 'out'}`}>
                       {t.type === 'recette' ? '+' : '−'}{euros(t.amount)}

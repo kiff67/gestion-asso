@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppData, AssoEvent, BankImportItem, DEFAULT_SETTINGS, Donation, Member, Settings, Subscription, Transaction } from './types';
+import { AppData, AssoEvent, BankImportItem, DEFAULT_SETTINGS, Donation, Member, Settings, Subscription, Transaction, Category, CustomCategory } from './types';
 import { currentYear, uid } from './utils';
 import { memberDisplayName } from './member';
 
@@ -81,6 +81,7 @@ const emptyData = (): AppData => ({
   events: [],
   transactions: [],
   donations: [],
+  categories: [],
 });
 
 /** Numéro suivant dans une série : préfixe + 4 chiffres. */
@@ -128,7 +129,7 @@ const normalizeData = (d: Partial<AppData>): AppData => {
   if (!Array.isArray(base.settings?.feeRates) || settings.feeRates.length === 0) {
     settings.feeRates = [{ id: 'normal', label: 'Normal', amount: settings.defaultFee }];
   }
-  return { ...base, settings, subscriptions: subs };
+  return { ...base, settings, subscriptions: subs, categories: Array.isArray(base.categories) ? base.categories : [] };
 };
 
 const load = (): AppData => {
@@ -171,6 +172,11 @@ interface Store extends AppData {
   deleteDonation: (id: string) => void;
   updateSettings: (s: Settings) => void;
   replaceAll: (d: AppData) => void;
+  addCategory: (c: CustomCategory) => void;
+  /** Renomme une catégorie ajoutée, et toutes les opérations qui l'utilisent. */
+  renameCategory: (oldName: string, newName: string) => void;
+  /** Supprime une catégorie ajoutée ; ses opérations passent dans `replacement`. */
+  removeCategory: (name: string, replacement: Category) => void;
   /** Enregistre en une fois des lignes de relevé bancaire ; renvoie le nombre d'opérations créées. */
   importBank: (items: BankImportItem[]) => number;
   // valeurs dérivées
@@ -334,6 +340,20 @@ export const StoreProvider: React.FC<ProviderProps> = ({ children, initialData, 
 
       updateSettings: (s) => setData((d) => ({ ...d, settings: s })),
       replaceAll: (d) => setData(normalizeData(d)),
+      addCategory: (c) =>
+        setData((d) => ({ ...d, categories: [...(d.categories ?? []), { ...c, name: c.name.trim() }] })),
+      renameCategory: (oldName, newName) =>
+        setData((d) => ({
+          ...d,
+          categories: (d.categories ?? []).map((c) => (c.name === oldName ? { ...c, name: newName.trim() } : c)),
+          transactions: d.transactions.map((t) => (t.category === oldName ? { ...t, category: newName.trim() } : t)),
+        })),
+      removeCategory: (name, replacement) =>
+        setData((d) => ({
+          ...d,
+          categories: (d.categories ?? []).filter((c) => c.name !== name),
+          transactions: d.transactions.map((t) => (t.category === name ? { ...t, category: replacement } : t)),
+        })),
       importBank: (items) => {
         setData((d) => {
           const known = new Set(d.transactions.map((t) => t.bankRef).filter(Boolean));

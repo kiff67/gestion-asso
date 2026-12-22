@@ -26,6 +26,7 @@ import { addOutline, cloudDownloadOutline, cloudUploadOutline, printOutline, ref
 import { printReceipts } from '../components/Receipt';
 import { useTheme } from '../theme/useTheme';
 import AccountSection from '../components/AccountSection';
+import CategoryManager from '../components/CategoryManager';
 import { useSync } from '../components/ServerGate';
 import { ThemeChoice } from '../theme/theme';
 import { demoData, emptyData, useStore } from '../data/store';
@@ -199,6 +200,8 @@ const SettingsPage: React.FC = () => {
         <IonNote className="ion-padding-horizontal" style={{ display: 'block' }}>
           Le premier tarif est proposé par défaut. Chaque membre peut avoir son propre tarif (fiche du membre). Modifier un tarif ne change pas les cotisations déjà enregistrées.
         </IonNote>
+
+        <CategoryManager />
 
         <IonList inset>
           <IonListHeader><IonLabel>Reçus de cotisation</IonLabel></IonListHeader>

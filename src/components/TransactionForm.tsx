@@ -1,7 +1,19 @@
 import { useEffect, useState } from 'react';
-import { IonInput, IonItem, IonList, IonSegment, IonSegmentButton, IonLabel, IonSelect, IonSelectOption } from '@ionic/react';
+import {
+  IonInput,
+  IonItem,
+  IonList,
+  IonSegment,
+  IonSegmentButton,
+  IonLabel,
+  IonSelect,
+  IonSelectOption,
+  IonTextarea,
+  useIonAlert,
+} from '@ionic/react';
 import FormModal from './FormModal';
-import { CATEGORIES, Category, Transaction, TransactionType } from '../data/types';
+import { Category, Transaction, TransactionType } from '../data/types';
+import { categoriesFor, categoryExists } from '../data/categories';
 import { today, uid } from '../data/utils';
 import { useStore } from '../data/store';
 
@@ -20,8 +32,12 @@ interface Props {
   onClose: () => void;
 }
 
+const NEW = '__nouvelle__';
+
 const TransactionForm: React.FC<Props> = ({ isOpen, transaction, onClose }) => {
-  const { saveTransaction } = useStore();
+  const store = useStore();
+  const { saveTransaction, addCategory } = store;
+  const [presentAlert] = useIonAlert();
   const [t, setT] = useState<Transaction>(blank);
 
   useEffect(() => {
@@ -30,6 +46,36 @@ const TransactionForm: React.FC<Props> = ({ isOpen, transaction, onClose }) => {
 
   const set = <K extends keyof Transaction>(k: K, v: Transaction[K]) => setT((p) => ({ ...p, [k]: v }));
   const canSave = t.label.trim() !== '' && t.amount > 0 && !!t.date;
+  const options = categoriesFor(store.categories, t.type, t.category);
+
+  const newCategory = (previous: Category) =>
+    presentAlert({
+      header: t.type === 'dépense' ? 'Nouvelle catégorie de dépense' : 'Nouvelle catégorie de recette',
+      message: 'Elle sera proposée pour les prochaines opérations. Vous pourrez la renommer ou la supprimer dans les Réglages.',
+      inputs: [{ name: 'name', type: 'text', placeholder: 'ex. Carburant, Fournitures de bureau…', attributes: { maxlength: 40 } }],
+      buttons: [
+        { text: 'Annuler', role: 'cancel', handler: () => set('category', previous) },
+        {
+          text: 'Ajouter',
+          handler: (v: { name: string }) => {
+            const name = (v.name ?? '').trim();
+            if (!name) return false;
+            if (categoryExists(store, name)) {
+              // déjà existante : on la sélectionne simplement
+              const all = categoriesFor(store.categories);
+              set('category', all.find((c) => c.localeCompare(name, 'fr', { sensitivity: 'base' }) === 0) ?? previous);
+              return true;
+            }
+            addCategory({ name, type: t.type });
+            set('category', name);
+            return true;
+          },
+        },
+      ],
+      onDidDismiss: (e) => {
+        if (e.detail.role === 'backdrop') set('category', previous);
+      },
+    });
 
   return (
     <FormModal
@@ -38,7 +84,8 @@ const TransactionForm: React.FC<Props> = ({ isOpen, transaction, onClose }) => {
       onClose={onClose}
       canSave={canSave}
       onSave={() => {
-        saveTransaction({ ...t, label: t.label.trim(), amount: Math.round(t.amount * 100) / 100 });
+        const note = t.note?.trim();
+        saveTransaction({ ...t, label: t.label.trim(), amount: Math.round(t.amount * 100) / 100, note: note || undefined });
         onClose();
       }}
     >
@@ -70,11 +117,33 @@ const TransactionForm: React.FC<Props> = ({ isOpen, transaction, onClose }) => {
           <IonInput label="Date" labelPlacement="stacked" type="date" value={t.date} onIonInput={(e) => set('date', e.detail.value ?? '')} />
         </IonItem>
         <IonItem>
-          <IonSelect label="Catégorie" value={t.category} onIonChange={(e) => set('category', e.detail.value as Category)}>
-            {CATEGORIES.map((c) => (
+          <IonSelect
+            label="Catégorie"
+            value={t.category}
+            interface="popover"
+            onIonChange={(e) => {
+              const v = e.detail.value as string;
+              if (v === NEW) newCategory(t.category);
+              else set('category', v);
+            }}
+          >
+            {options.map((c) => (
               <IonSelectOption key={c} value={c}>{c}</IonSelectOption>
             ))}
+            <IonSelectOption value={NEW}>＋ Nouvelle catégorie…</IonSelectOption>
           </IonSelect>
+        </IonItem>
+        <IonItem>
+          <IonTextarea
+            label="Commentaire"
+            labelPlacement="stacked"
+            placeholder="Fournisseur, n° de facture, justificatif, précisions…"
+            autoGrow
+            rows={2}
+            maxlength={1000}
+            value={t.note ?? ''}
+            onIonInput={(e) => set('note', e.detail.value ?? '')}
+          />
         </IonItem>
       </IonList>
     </FormModal>

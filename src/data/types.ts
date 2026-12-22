@@ -79,7 +79,14 @@ export const CATEGORIES = [
   'Communication',
   'Autre',
 ] as const;
-export type Category = (typeof CATEGORIES)[number];
+/** Catégorie : une des catégories de base ou une catégorie ajoutée par l'association. */
+export type Category = string;
+
+/** Catégorie ajoutée par l'association (Réglages → Catégories, ou depuis le formulaire d'opération). */
+export interface CustomCategory {
+  name: string;
+  type: TransactionType; // proposée pour les dépenses ou pour les recettes
+}
 
 export interface Transaction {
   id: string;
@@ -91,6 +98,7 @@ export interface Transaction {
   subscriptionId?: string; // lien automatique avec une cotisation
   donationId?: string; // lien automatique avec un don en numéraire
   bankRef?: string; // identifiant de la ligne du relevé bancaire importé (évite les doublons)
+  note?: string; // commentaire libre (justificatif, fournisseur, n° de facture…)
 }
 
 /** Ligne de relevé bancaire validée, prête à être enregistrée. */
@@ -186,4 +194,5 @@ export interface AppData {
   transactions: Transaction[];
   donations: Donation[];
   settings: Settings;
+  categories?: CustomCategory[]; // catégories ajoutées
 }
