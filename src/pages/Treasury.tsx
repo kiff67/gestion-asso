@@ -3,6 +3,7 @@ import {
   IonButton,
   IonButtons,
   IonCard,
+  IonChip,
   IonCardContent,
   IonCardHeader,
   IonCardTitle,
@@ -19,7 +20,9 @@ import {
   IonItemSliding,
   IonLabel,
   IonList,
+  IonNote,
   IonPage,
+  IonSearchbar,
   IonSegment,
   IonSegmentButton,
   IonSelect,
@@ -28,10 +31,10 @@ import {
   IonToolbar,
   useIonAlert,
 } from '@ionic/react';
-import { add, cloudUploadOutline, downloadOutline, heart, link, trash, walletOutline } from 'ionicons/icons';
+import { add, checkmark, closeCircle, cloudUploadOutline, downloadOutline, heart, link, trash, walletOutline } from 'ionicons/icons';
 import { useStore } from '../data/store';
-import { Transaction } from '../data/types';
-import { currentYear, downloadFile, euros, formatDate, toCsv } from '../data/utils';
+import { CATEGORIES, Category, Transaction, TransactionType } from '../data/types';
+import { currentYear, downloadFile, euros, formatDate, normalize, toCsv } from '../data/utils';
 import TransactionForm from '../components/TransactionForm';
 import BankImportModal from '../components/BankImport';
 import ReceiptModal from '../components/Receipt';
@@ -47,6 +50,9 @@ const Treasury: React.FC = () => {
   const [fiscal, setFiscal] = useState<Donation | undefined>();
   const [receipt, setReceipt] = useState<Subscription | undefined>();
   const [filter, setFilter] = useState<Filter>('toutes');
+  const [cats, setCats] = useState<Category[]>([]); // vide = toutes les catégories
+  const [query, setQuery] = useState('');
+  const [breakdown, setBreakdown] = useState<TransactionType>('dépense');
   const [year, setYear] = useState(currentYear());
   const [formOpen, setFormOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -64,14 +70,32 @@ const Treasury: React.FC = () => {
   const expense = yearTx.filter((t) => t.type === 'dépense').reduce((s, t) => s + t.amount, 0);
 
   const byCategory = useMemo(() => {
-    const map = new Map<string, number>();
-    yearTx.filter((t) => t.type === 'dépense').forEach((t) => map.set(t.category, (map.get(t.category) ?? 0) + t.amount));
+    const map = new Map<Category, number>();
+    yearTx.filter((t) => t.type === breakdown).forEach((t) => map.set(t.category, (map.get(t.category) ?? 0) + t.amount));
     return [...map.entries()].sort((a, b) => b[1] - a[1]);
-  }, [yearTx]);
+  }, [yearTx, breakdown]);
+  const breakdownTotal = breakdown === 'dépense' ? expense : income;
 
+  /** Catégories présentes dans l'exercice (pour les filtres), avec le nombre d'opérations. */
+  const yearCats = useMemo(() => {
+    const map = new Map<Category, number>();
+    yearTx
+      .filter((t) => filter === 'toutes' || t.type === filter)
+      .forEach((t) => map.set(t.category, (map.get(t.category) ?? 0) + 1));
+    return CATEGORIES.filter((c) => map.has(c) || cats.includes(c)).map((c) => [c, map.get(c) ?? 0] as const);
+  }, [yearTx, filter, cats]);
+
+  const toggleCat = (c: Category) => setCats((cs) => (cs.includes(c) ? cs.filter((x) => x !== c) : [...cs, c]));
+  const q = normalize(query.trim());
   const shown = yearTx
     .filter((t) => filter === 'toutes' || t.type === filter)
+    .filter((t) => cats.length === 0 || cats.includes(t.category))
+    .filter((t) => !q || normalize(`${t.label} ${t.category} ${euros(t.amount)}`).includes(q))
     .sort((a, b) => b.date.localeCompare(a.date));
+  const filtered = cats.length > 0 || !!q || filter !== 'toutes';
+  const shownIn = shown.filter((t) => t.type === 'recette').reduce((s, t) => s + t.amount, 0);
+  const shownOut = shown.filter((t) => t.type === 'dépense').reduce((s, t) => s + t.amount, 0);
+  const resetFilters = () => { setCats([]); setQuery(''); setFilter('toutes'); };
 
   // groupement par mois
   const groups = useMemo(() => {
@@ -122,11 +146,12 @@ const Treasury: React.FC = () => {
   const exportCsv = () => {
     const rows = [
       ['Date', 'Type', 'Libellé', 'Catégorie', 'Montant'],
-      ...[...yearTx]
+      ...[...shown]
         .sort((a, b) => a.date.localeCompare(b.date))
         .map((t) => [t.date, t.type, t.label, t.category, (t.type === 'recette' ? t.amount : -t.amount).toFixed(2).replace('.', ',')]),
     ];
-    downloadFile(`tresorerie-${year}.csv`, toCsv(rows), 'text/csv');
+    const suffix = cats.length === 1 ? `-${normalize(cats[0]).replace(/[^a-z0-9]+/g, '-')}` : filtered ? '-filtre' : '';
+    downloadFile(`tresorerie-${year}${suffix}.csv`, toCsv(rows), 'text/csv');
   };
 
   return (
@@ -177,23 +202,47 @@ const Treasury: React.FC = () => {
           </IonCard>
         </div>
 
-        {byCategory.length > 0 && (
+        {(income > 0 || expense > 0) && (
           <IonCard>
-            <IonCardHeader>
-              <IonCardTitle>Dépenses par catégorie</IonCardTitle>
+            <IonCardHeader className="breakdown-header">
+              <IonCardTitle>Répartition par catégorie</IonCardTitle>
+              <IonSegment value={breakdown} onIonChange={(e) => setBreakdown(e.detail.value as TransactionType)} className="breakdown-segment">
+                <IonSegmentButton value="dépense"><IonLabel>Dépenses</IonLabel></IonSegmentButton>
+                <IonSegmentButton value="recette"><IonLabel>Recettes</IonLabel></IonSegmentButton>
+              </IonSegment>
             </IonCardHeader>
             <IonCardContent>
-              {byCategory.map(([cat, total]) => (
-                <div key={cat} style={{ marginBottom: 10 }}>
-                  <div className="progress-row">
-                    <span>{cat}</span>
-                    <span className="amount">{euros(total)}</span>
-                  </div>
-                  <div style={{ height: 6, borderRadius: 3, background: 'rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.1)' }}>
-                    <div style={{ height: '100%', width: `${(total / expense) * 100}%`, borderRadius: 3, background: 'var(--ion-color-danger)' }} />
-                  </div>
-                </div>
-              ))}
+              {byCategory.length === 0 && <p>Aucune {breakdown === 'dépense' ? 'dépense' : 'recette'} en {year}.</p>}
+              {byCategory.map(([cat, total]) => {
+                const active = cats.includes(cat);
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`breakdown-row${active ? ' active' : ''}`}
+                    aria-pressed={active}
+                    title={active ? 'Retirer ce filtre' : 'Afficher seulement cette catégorie'}
+                    onClick={() => {
+                      if (!active) setFilter(breakdown);
+                      toggleCat(cat);
+                    }}
+                  >
+                    <div className="progress-row">
+                      <span>{cat}</span>
+                      <span className="amount">
+                        {euros(total)} <small>({Math.round((total / breakdownTotal) * 100)} %)</small>
+                      </span>
+                    </div>
+                    <div className="breakdown-track">
+                      <div
+                        className={`breakdown-bar ${breakdown === 'dépense' ? 'out' : 'in'}`}
+                        style={{ width: `${(total / breakdownTotal) * 100}%` }}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+              {byCategory.length > 0 && <IonNote className="breakdown-hint">Touchez une catégorie pour filtrer les opérations.</IonNote>}
             </IonCardContent>
           </IonCard>
         )}
@@ -213,11 +262,49 @@ const Treasury: React.FC = () => {
               <IonSegmentButton value="dépense"><IonLabel>Dépenses</IonLabel></IonSegmentButton>
             </IonSegment>
           </IonItem>
+          <IonItem lines="none" className="tx-search">
+            <IonSearchbar
+              placeholder="Rechercher un libellé ou un montant"
+              value={query}
+              debounce={150}
+              onIonInput={(e) => setQuery(e.detail.value ?? '')}
+            />
+          </IonItem>
+          {yearCats.length > 0 && (
+            <div className="cat-chips" role="group" aria-label="Filtrer par catégorie">
+              <IonChip outline={cats.length > 0} color={cats.length === 0 ? 'primary' : 'medium'} onClick={() => setCats([])} aria-pressed={cats.length === 0}>
+                <IonLabel>Toutes catégories</IonLabel>
+              </IonChip>
+              {yearCats.map(([c, n]) => {
+                const on = cats.includes(c);
+                return (
+                  <IonChip key={c} outline={!on} color={on ? 'primary' : 'medium'} onClick={() => toggleCat(c)} aria-pressed={on}>
+                    {on && <IonIcon icon={checkmark} />}
+                    <IonLabel>{c} <span className="chip-count">{n}</span></IonLabel>
+                  </IonChip>
+                );
+              })}
+            </div>
+          )}
+          {filtered && (
+            <div className="filter-summary" role="status">
+              <span>
+                <strong>{shown.length}</strong> opération{shown.length > 1 ? 's' : ''}
+                {shownIn > 0 && <span className="amount in"> +{euros(shownIn)}</span>}
+                {shownOut > 0 && <span className="amount out"> −{euros(shownOut)}</span>}
+                {shownIn > 0 && shownOut > 0 && <> · solde <strong>{euros(shownIn - shownOut)}</strong></>}
+              </span>
+              <IonButton size="small" fill="clear" onClick={resetFilters}>
+                <IonIcon slot="start" icon={closeCircle} /> Effacer les filtres
+              </IonButton>
+            </div>
+          )}
 
           {groups.length === 0 && (
             <div className="empty-state">
               <IonIcon icon={walletOutline} />
-              <p>Aucune opération pour {year}.</p>
+              <p>{filtered ? 'Aucune opération ne correspond aux filtres.' : `Aucune opération pour ${year}.`}</p>
+              {filtered && <IonButton fill="clear" onClick={resetFilters}>Effacer les filtres</IonButton>}
             </div>
           )}
 

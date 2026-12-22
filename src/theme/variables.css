@@ -482,3 +482,32 @@ ion-modal.bank-import { --width: min(1040px, 100vw); --height: min(92vh, 960px);
 @media (max-width: 1099px) {
   .sync-status.err { display: flex; top: auto; bottom: calc(var(--ion-safe-area-bottom, 0px) + 16px); left: 16px; background: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15); }
 }
+
+/* ---------- Trésorerie : filtres par catégorie ---------- */
+.breakdown-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.breakdown-segment { width: auto; min-width: 240px; }
+.breakdown-row {
+  display: block; width: 100%; text-align: left;
+  background: transparent; border: 0; color: inherit; font: inherit;
+  padding: 6px 8px; margin: 0 -8px 4px; width: calc(100% + 16px);
+  border-radius: 8px; cursor: pointer;
+}
+.breakdown-row:hover, .breakdown-row:focus-visible { background: rgba(var(--ion-color-primary-rgb), 0.06); outline: none; }
+.breakdown-row.active { background: rgba(var(--ion-color-primary-rgb), 0.12); }
+.breakdown-row small { font-weight: 400; color: var(--ion-color-medium); }
+.breakdown-track { height: 6px; border-radius: 3px; background: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.1); }
+.breakdown-bar { height: 100%; border-radius: 3px; }
+.breakdown-bar.out { background: var(--ion-color-danger); }
+.breakdown-bar.in { background: var(--ion-color-success); }
+.breakdown-hint { display: block; font-size: 0.8rem; margin-top: 4px; }
+.tx-search ion-searchbar { padding: 0; }
+.cat-chips { display: flex; flex-wrap: wrap; gap: 2px; padding: 0 12px 8px; }
+.cat-chips ion-chip { margin: 2px; }
+.chip-count { opacity: 0.65; font-size: 0.85em; margin-left: 2px; }
+.filter-summary {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px;
+  margin: 0 16px 8px; padding: 8px 12px; border-radius: 10px;
+  background: rgba(var(--ion-color-primary-rgb), 0.08); font-size: 0.9rem;
+}
+.filter-summary .amount { margin-left: 8px; }
+.ion-palette-dark .filter-summary { background: rgba(108, 196, 199, 0.12); }
