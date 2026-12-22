@@ -15,7 +15,8 @@ import { IonReactHashRouter, IonReactRouter } from '@ionic/react-router';
 const Router = import.meta.env.VITE_HASH_ROUTER ? IonReactHashRouter : IonReactRouter;
 import { calendar, home, people, settings, wallet } from 'ionicons/icons';
 
-import { StoreProvider } from './data/store';
+import ServerGate from './components/ServerGate';
+import SyncStatus from './components/SyncStatus';
 import Dashboard from './pages/Dashboard';
 import Members from './pages/Members';
 import MemberDetail from './pages/MemberDetail';
@@ -49,7 +50,7 @@ setupIonicReact();
 
 const App: React.FC = () => (
   <IonApp>
-    <StoreProvider>
+    <ServerGate>
       <Router>
         <IonTabs>
           <IonRouterOutlet>
@@ -91,7 +92,8 @@ const App: React.FC = () => (
       </Router>
       {/* en dehors de la barre d'onglets (qui n'accepte que des onglets), mais affiché dedans, à droite */}
       <ThemeToggle />
-    </StoreProvider>
+      <SyncStatus />
+    </ServerGate>
   </IonApp>
 );
 

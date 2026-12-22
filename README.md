@@ -53,6 +53,24 @@ avant le `git pull` / « Déployer » dans Plesk, sinon `dist/` n'est pas encore
 
 La branche `deploy` (site compilé seul) est encore mise à jour pendant la transition.
 
+### Données sur le serveur (PHP)
+
+Les données sont enregistrées **sur le serveur** par `public/api/data.php` (copié dans `dist/api/`),
+avec connexion par mot de passe. Elles sont écrites **hors du site et hors de Git** :
+
+1. dans le dossier `private\gestion-asso` de l'abonnement Plesk (à côté de `httpdocs`) ;
+2. à défaut, dans `httpdocs\donnees` (ignoré par Git, jamais servi par le site).
+
+Un `git pull`, `git checkout -f` ou `git clean -fd` ne les touche donc pas
+(ne lancez jamais `git clean -x`, qui supprime aussi les fichiers ignorés).
+
+Prérequis dans Plesk : **Hébergement et DNS → Paramètres d'hébergement → Prise en charge de PHP**
+(PHP 7.4 ou plus, 8.x conseillé). Au premier accès, l'application demande de créer le compte
+et propose d'envoyer sur le serveur les données encore présentes dans le navigateur.
+
+Fichiers du dossier de données : `donnees.json` (les données), `comptes.json` (comptes, mots de passe
+chiffrés), `sauvegardes/` (une copie par heure au plus, 200 conservées), `sessions/`.
+
 ## Application mobile (Capacitor)
 
 ```bash
@@ -68,7 +86,9 @@ npx cap open android
 src/
   App.tsx                 routes + barre d'onglets
   data/types.ts           modèle de données
-  data/store.tsx          état global + persistance localStorage
+  data/store.tsx          état global (serveur ou localStorage)
+  data/server.ts          dialogue avec api/data.php, enregistrement automatique
+  public/api/data.php     stockage serveur (PHP) : comptes, données, sauvegardes
   data/utils.ts           formatage, export CSV/JSON
   components/             formulaires (modales), reçus de cotisation et reçus fiscaux
   pages/                  Accueil, Membres, Fiche membre, Événements, Fiche événement, Trésorerie, Dons, Réglages

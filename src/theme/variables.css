@@ -437,3 +437,48 @@ ion-modal.bank-import { --width: min(1040px, 100vw); --height: min(92vh, 960px);
   .hide-sm { display: none; }
   ion-buttons ion-button:has(.hide-sm) ion-icon[slot='start'] { margin-inline-end: 0; }
 }
+
+/* ---------- Connexion et état d'enregistrement ---------- */
+.auth-page { --background: linear-gradient(160deg, #e6f4f4 0%, #f2f7f7 60%, #eef6ee 100%); }
+.ion-palette-dark .auth-page { --background: #0f1a1b; }
+.auth-card { max-width: 440px; margin: 6vh auto 24px; padding: 0 8px; }
+.auth-logo { background: #fff; border-radius: 14px; padding: 16px; display: flex; justify-content: center; margin: 0 16px 20px; box-shadow: 0 6px 18px rgba(0, 60, 64, 0.08); }
+.auth-logo img { height: 80px; width: auto; }
+.auth-card h1 { text-align: center; font-size: 1.5rem; margin: 8px 0 4px; }
+.auth-intro { text-align: center; color: var(--ion-color-medium-shade); margin: 0 16px 8px; line-height: 1.45; }
+.auth-card > ion-button { margin: 12px 16px 0; }
+.auth-error, .auth-detail { display: block; margin: 8px 20px 0; }
+.auth-center { display: flex; justify-content: center; padding: 32px; }
+.auth-overlay {
+  position: fixed; inset: 0; z-index: 40000;
+  background: rgba(10, 30, 32, 0.55);
+  display: flex; align-items: flex-start; justify-content: center; overflow: auto;
+}
+.auth-overlay .auth-card { background: var(--ion-background-color, #fff); border-radius: 16px; padding: 16px 8px 20px; margin-top: 10vh; width: min(440px, 94vw); }
+
+.sync-status {
+  position: fixed;
+  top: calc(var(--ion-safe-area-top, 0px) + 9px);
+  left: 16px;
+  z-index: 20;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 50px;
+  font-size: 13px;
+  font-family: var(--sf-title-font);
+  color: #5f6f72;
+}
+.sync-status ion-icon { font-size: 18px; }
+.sync-status ion-spinner { width: 18px; height: 18px; }
+.sync-status.ok ion-icon { color: var(--ion-color-success); }
+.sync-status.err { color: var(--ion-color-danger); background: rgba(var(--ion-color-danger-rgb), 0.08); }
+.sync-status.local ion-icon { color: var(--ion-color-warning-shade); }
+.ion-palette-dark .sync-status { color: #9aaaa9; }
+@media (min-width: 1100px) { .sync-status { display: flex; } }
+/* téléphone / tablette : seule une erreur est montrée, en bas */
+@media (max-width: 1099px) {
+  .sync-status.err { display: flex; top: auto; bottom: calc(var(--ion-safe-area-bottom, 0px) + 16px); left: 16px; background: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15); }
+}

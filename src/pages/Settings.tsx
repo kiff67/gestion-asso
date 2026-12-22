@@ -25,6 +25,8 @@ import {
 import { addOutline, cloudDownloadOutline, cloudUploadOutline, printOutline, refreshOutline, trashOutline } from 'ionicons/icons';
 import { printReceipts } from '../components/Receipt';
 import { useTheme } from '../theme/useTheme';
+import AccountSection from '../components/AccountSection';
+import { useSync } from '../components/ServerGate';
 import { ThemeChoice } from '../theme/theme';
 import { demoData, emptyData, useStore } from '../data/store';
 import { AppData, FeeRate, FISCAL_CATEGORIES, Settings } from '../data/types';
@@ -38,6 +40,7 @@ const SettingsPage: React.FC = () => {
   const [presentAlert] = useIonAlert();
   const [presentToast] = useIonToast();
   const theme = useTheme();
+  const sync = useSync();
 
   useEffect(() => setForm(settings), [settings]);
 
@@ -268,6 +271,8 @@ const SettingsPage: React.FC = () => {
           </IonItem>
         </IonList>
 
+        <AccountSection />
+
         <IonList inset>
           <IonListHeader><IonLabel>Données</IonLabel></IonListHeader>
           <IonItem button onClick={exportJson} detail={false}>
@@ -300,7 +305,8 @@ const SettingsPage: React.FC = () => {
         />
 
         <IonNote className="ion-padding" style={{ display: 'block' }}>
-          Les données sont stockées localement sur cet appareil. {store.members.length} membres ·{' '}
+          {sync.mode === 'server' ? 'Données enregistrées sur le serveur.' : 'Données enregistrées dans ce navigateur.'}{' '}
+          {store.members.length} membres ·{' '}
           {store.events.length} événements · {store.transactions.length} opérations · solde {euros(store.balance)}.
         </IonNote>
       </IonContent>

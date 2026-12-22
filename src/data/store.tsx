@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppData, AssoEvent, BankImportItem, DEFAULT_SETTINGS, Donation, Member, Settings, Subscription, Transaction } from './types';
 import { currentYear, uid } from './utils';
 import { memberDisplayName } from './member';
@@ -184,11 +184,47 @@ const StoreContext = createContext<Store | null>(null);
 const upsert = <T extends { id: string }>(list: T[], item: T): T[] =>
   list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
 
-export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [data, setData] = useState<AppData>(load);
+/** Données encore présentes dans ce navigateur (version sans serveur), pour les récupérer. */
+export const readBrowserData = (): AppData | null => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? normalizeData(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Vrai si ce sont les données de démonstration (adresses @example.fr). */
+export const isDemoData = (d: AppData): boolean =>
+  d.members.length > 0 && d.members.every((m) => !m.email || m.email.endsWith('example.fr'));
+
+interface ProviderProps {
+  children: React.ReactNode;
+  /** Mode serveur : données chargées depuis le serveur… */
+  initialData?: AppData | null;
+  /** …et chaque modification lui est transmise. */
+  onChange?: (d: AppData) => void;
+}
+
+export const StoreProvider: React.FC<ProviderProps> = ({ children, initialData, onChange }) => {
+  const serverMode = !!onChange;
+  // mode serveur sans données encore enregistrées : on part d'une base vide, jamais de la démo
+  const [data, setData] = useState<AppData>(() =>
+    serverMode ? normalizeData(initialData ?? emptyData()) : load(),
+  );
+  const first = useRef(true);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    if (serverMode) {
+      if (first.current) {
+        first.current = false; // les données viennent d'arriver du serveur : rien à renvoyer
+        return;
+      }
+      onChange!(data);
+    } else {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
 
   const store = useMemo<Store>(() => {
