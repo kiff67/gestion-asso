@@ -178,10 +178,12 @@ export const printReceipts = (docs: DocProps[], title: string): boolean =>
 interface ModalProps extends Partial<DocProps> {
   isOpen: boolean;
   onClose: () => void;
+  /** Si fourni : bouton « Changer de membre » (depuis la trésorerie). */
+  onChangeMember?: () => void;
   settings: Settings;
 }
 
-const ReceiptModal: React.FC<ModalProps> = ({ isOpen, onClose, sub, member, settings }) => {
+const ReceiptModal: React.FC<ModalProps> = ({ isOpen, onClose, sub, member, settings, onChangeMember }) => {
   const [presentToast] = useIonToast();
   const text = useMemo(() => (sub ? receiptText({ sub, member, settings }) : ''), [sub, member, settings]);
 
@@ -209,6 +211,11 @@ const ReceiptModal: React.FC<ModalProps> = ({ isOpen, onClose, sub, member, sett
             <IonButton onClick={onClose}>Fermer</IonButton>
           </IonButtons>
           <IonTitle>Reçu {sub?.receiptNumber}</IonTitle>
+          {onChangeMember && (
+            <IonButtons slot="end">
+              <IonButton onClick={onChangeMember}>Changer de membre</IonButton>
+            </IonButtons>
+          )}
         </IonToolbar>
       </IonHeader>
       <IonContent className="paper-backdrop">

@@ -30,13 +30,15 @@ import {
   IonTitle,
   IonToolbar,
   useIonAlert,
+  useIonToast,
 } from '@ionic/react';
-import { add, chatbubbleEllipsesOutline, checkmark, closeCircle, cloudUploadOutline, downloadOutline, heart, link, trash, walletOutline } from 'ionicons/icons';
+import { add, personAddOutline, chatbubbleEllipsesOutline, checkmark, closeCircle, cloudUploadOutline, downloadOutline, heart, link, trash, walletOutline } from 'ionicons/icons';
 import { useStore } from '../data/store';
 import { Category, Transaction, TransactionType } from '../data/types';
 import { categoriesFor } from '../data/categories';
 import { currentYear, downloadFile, euros, formatDate, normalize, toCsv } from '../data/utils';
 import TransactionForm from '../components/TransactionForm';
+import LinkMemberModal from '../components/LinkMemberModal';
 import BankImportModal from '../components/BankImport';
 import ReceiptModal from '../components/Receipt';
 import FiscalReceiptModal from '../components/FiscalReceipt';
@@ -54,6 +56,9 @@ const Treasury: React.FC = () => {
   const [filter, setFilter] = useState<Filter>('toutes');
   const [cats, setCats] = useState<Category[]>([]); // vide = toutes les catégories
   const [query, setQuery] = useState('');
+  const [linking, setLinking] = useState<Transaction>();
+  const [unlinkedOnly, setUnlinkedOnly] = useState(false);
+  const [presentToast] = useIonToast();
   const [breakdown, setBreakdown] = useState<TransactionType>('dépense');
   const [year, setYear] = useState(currentYear());
   const [formOpen, setFormOpen] = useState(false);
@@ -68,6 +73,8 @@ const Treasury: React.FC = () => {
   }, [transactions]);
 
   const yearTx = transactions.filter((t) => t.date.startsWith(String(year)));
+  const isUnlinkedCotisation = (t: Transaction) => t.type === 'recette' && t.category === 'Cotisations' && !t.subscriptionId;
+  const unlinkedCount = yearTx.filter(isUnlinkedCotisation).length;
   const income = yearTx.filter((t) => t.type === 'recette').reduce((s, t) => s + t.amount, 0);
   const expense = yearTx.filter((t) => t.type === 'dépense').reduce((s, t) => s + t.amount, 0);
 
@@ -94,6 +101,7 @@ const Treasury: React.FC = () => {
   const shown = yearTx
     .filter((t) => filter === 'toutes' || t.type === filter)
     .filter((t) => cats.length === 0 || cats.includes(t.category))
+    .filter((t) => !unlinkedOnly || isUnlinkedCotisation(t))
     .filter((t) => {
       if (!q) return true;
       // tous les mots cherchés doivent apparaître (libellé, catégorie, commentaire ou montant)
@@ -101,10 +109,10 @@ const Treasury: React.FC = () => {
       return q.split(/\s+/).every((w) => text.includes(w));
     })
     .sort((a, b) => b.date.localeCompare(a.date));
-  const filtered = cats.length > 0 || !!q || filter !== 'toutes';
+  const filtered = cats.length > 0 || !!q || filter !== 'toutes' || unlinkedOnly;
   const shownIn = shown.filter((t) => t.type === 'recette').reduce((s, t) => s + t.amount, 0);
   const shownOut = shown.filter((t) => t.type === 'dépense').reduce((s, t) => s + t.amount, 0);
-  const resetFilters = () => { setCats([]); setQuery(''); setFilter('toutes'); };
+  const resetFilters = () => { setCats([]); setQuery(''); setFilter('toutes'); setUnlinkedOnly(false); };
 
   // groupement par mois
   const groups = useMemo(() => {
@@ -120,6 +128,7 @@ const Treasury: React.FC = () => {
     setEditing(undefined);
     setFormOpen(true);
   };
+
 
   const openEdit = (t: Transaction) => {
     if (t.donationId) {
@@ -295,6 +304,19 @@ const Treasury: React.FC = () => {
               })}
             </div>
           )}
+          {(unlinkedCount > 0 || unlinkedOnly) && (
+            <div className="unlinked-banner">
+              <IonIcon icon={personAddOutline} />
+              <span>
+                {unlinkedCount === 0
+                  ? 'Toutes les cotisations sont rattachées à un membre.'
+                  : <><strong>{unlinkedCount}</strong> cotisation{unlinkedCount > 1 ? 's' : ''} {year} sans membre : {unlinkedCount > 1 ? 'rattachez-les pour créer les reçus' : 'rattachez-la pour créer le reçu'}.</>}
+              </span>
+              <IonButton size="small" fill={unlinkedOnly ? 'solid' : 'outline'} onClick={() => setUnlinkedOnly(!unlinkedOnly)}>
+                {unlinkedOnly ? 'Tout afficher' : 'Afficher'}
+              </IonButton>
+            </div>
+          )}
           {filtered && (
             <div className="filter-summary" role="status">
               <span>
@@ -336,6 +358,21 @@ const Treasury: React.FC = () => {
                         </p>
                       )}
                     </IonLabel>
+                    {isUnlinkedCotisation(t) && (
+                      <IonButton
+                        slot="end"
+                        size="small"
+                        fill="outline"
+                        className="link-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setLinking(t);
+                        }}
+                      >
+                        <IonIcon slot="start" icon={personAddOutline} />
+                        <span className="hide-sm">Rattacher</span>
+                      </IonButton>
+                    )}
                     <span slot="end" className={`amount ${t.type === 'recette' ? 'in' : 'out'}`}>
                       {t.type === 'recette' ? '+' : '−'}{euros(t.amount)}
                     </span>
@@ -358,7 +395,20 @@ const Treasury: React.FC = () => {
           </IonFabButton>
         </IonFab>
         <BankImportModal isOpen={importOpen} onClose={() => setImportOpen(false)} />
-        <TransactionForm isOpen={formOpen} transaction={editing} onClose={() => setFormOpen(false)} />
+        <TransactionForm
+          isOpen={formOpen}
+          transaction={editing}
+          onClose={() => setFormOpen(false)}
+          onSaved={(t) => {
+            if (isUnlinkedCotisation(t)) setLinking(t);
+          }}
+        />
+        <LinkMemberModal
+          isOpen={!!linking}
+          transaction={linking && (transactions.find((x) => x.id === linking.id) ?? linking)}
+          onClose={() => setLinking(undefined)}
+          onDone={(message) => presentToast({ message, duration: 2500, color: 'success', position: 'top' })}
+        />
         <FiscalReceiptModal isOpen={!!fiscal} don={fiscal} settings={settings} onClose={() => setFiscal(undefined)} />
         <ReceiptModal
           isOpen={!!receipt}
@@ -366,6 +416,11 @@ const Treasury: React.FC = () => {
           member={members.find((m) => m.id === receipt?.memberId)}
           settings={settings}
           onClose={() => setReceipt(undefined)}
+          onChangeMember={() => {
+            const t = transactions.find((x) => x.subscriptionId === receipt?.id);
+            setReceipt(undefined);
+            if (t) setLinking(t);
+          }}
         />
       </IonContent>
     </IonPage>

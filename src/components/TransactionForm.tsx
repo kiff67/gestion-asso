@@ -8,6 +8,7 @@ import {
   IonLabel,
   IonSelect,
   IonSelectOption,
+  IonNote,
   IonTextarea,
   useIonAlert,
 } from '@ionic/react';
@@ -30,11 +31,13 @@ interface Props {
   isOpen: boolean;
   transaction?: Transaction;
   onClose: () => void;
+  /** Appelé avec l'opération enregistrée. */
+  onSaved?: (t: Transaction) => void;
 }
 
 const NEW = '__nouvelle__';
 
-const TransactionForm: React.FC<Props> = ({ isOpen, transaction, onClose }) => {
+const TransactionForm: React.FC<Props> = ({ isOpen, transaction, onClose, onSaved }) => {
   const store = useStore();
   const { saveTransaction, addCategory } = store;
   const [presentAlert] = useIonAlert();
@@ -85,8 +88,10 @@ const TransactionForm: React.FC<Props> = ({ isOpen, transaction, onClose }) => {
       canSave={canSave}
       onSave={() => {
         const note = t.note?.trim();
-        saveTransaction({ ...t, label: t.label.trim(), amount: Math.round(t.amount * 100) / 100, note: note || undefined });
+        const saved = { ...t, label: t.label.trim(), amount: Math.round(t.amount * 100) / 100, note: note || undefined };
+        saveTransaction(saved);
         onClose();
+        onSaved?.(saved);
       }}
     >
       <IonSegment value={t.type} onIonChange={(e) => set('type', e.detail.value as TransactionType)}>
@@ -133,6 +138,13 @@ const TransactionForm: React.FC<Props> = ({ isOpen, transaction, onClose }) => {
             <IonSelectOption value={NEW}>＋ Nouvelle catégorie…</IonSelectOption>
           </IonSelect>
         </IonItem>
+        {t.type === 'recette' && t.category === 'Cotisations' && !t.subscriptionId && (
+          <IonItem lines="none">
+            <IonNote className="ion-text-wrap" style={{ fontSize: '0.85rem', padding: '6px 0' }}>
+              Après l'enregistrement, vous pourrez choisir le membre qui a payé : la cotisation et son reçu seront créés.
+            </IonNote>
+          </IonItem>
+        )}
         <IonItem>
           <IonTextarea
             label="Commentaire"

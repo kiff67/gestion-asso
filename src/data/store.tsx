@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppData, AssoEvent, BankImportItem, DEFAULT_SETTINGS, Donation, Member, Settings, Subscription, Transaction, Category, CustomCategory } from './types';
+import { AppData, AssoEvent, BankImportItem, DEFAULT_SETTINGS, Donation, Member, Settings, Subscription, Transaction, Category, CustomCategory, PaymentMethod } from './types';
 import { currentYear, uid } from './utils';
 import { memberDisplayName } from './member';
 
@@ -158,11 +158,26 @@ const load = (): AppData => {
   }
 };
 
+export interface SubscriptionLink {
+  memberId: string;
+  year: number;
+  method: PaymentMethod;
+  rateLabel?: string;
+}
+
+const cotisationLabel = (year: number, m?: Member) => `Cotisation ${year} – ${m ? memberDisplayName(m) : ''}`;
+
 interface Store extends AppData {
   saveMember: (m: Member) => void;
   deleteMember: (id: string) => void;
   addSubscription: (s: Omit<Subscription, 'id' | 'receiptNumber'>) => Subscription;
   deleteSubscription: (id: string) => void;
+  /** Rattache une recette déjà saisie (ou importée) à un membre : crée la cotisation et son reçu. */
+  linkSubscription: (txId: string, link: SubscriptionLink) => void;
+  /** Change le membre d'une cotisation (erreur de rattachement) ; le numéro de reçu est conservé. */
+  changeSubscriptionMember: (subId: string, link: SubscriptionLink) => void;
+  /** Détache une cotisation de son membre : la cotisation disparaît, la recette reste en trésorerie. */
+  unlinkSubscription: (subId: string) => void;
   saveEvent: (e: AssoEvent) => void;
   deleteEvent: (id: string) => void;
   toggleParticipant: (eventId: string, memberId: string) => void;
@@ -266,7 +281,7 @@ export const StoreProvider: React.FC<ProviderProps> = ({ children, initialData, 
           const tx: Transaction = {
             id: uid(),
             type: 'recette',
-            label: `Cotisation ${s.year} – ${m ? memberDisplayName(m) : ''}`,
+            label: cotisationLabel(s.year, m),
             amount: s.amount,
             date: s.date,
             category: 'Cotisations',
@@ -276,6 +291,53 @@ export const StoreProvider: React.FC<ProviderProps> = ({ children, initialData, 
         });
         return sub;
       },
+      linkSubscription: (txId, link) =>
+        setData((d) => {
+          const tx = d.transactions.find((t) => t.id === txId);
+          if (!tx || tx.subscriptionId || tx.type !== 'recette') return d;
+          const m = d.members.find((x) => x.id === link.memberId);
+          const sub: Subscription = {
+            id: uid(),
+            memberId: link.memberId,
+            year: link.year,
+            amount: tx.amount,
+            date: tx.date,
+            method: link.method,
+            rateLabel: link.rateLabel,
+            receiptNumber: nextReceiptNumber(d.subscriptions, link.year),
+          };
+          const label = cotisationLabel(link.year, m);
+          // le libellé d'origine (relevé bancaire…) est gardé dans le commentaire
+          const note = tx.note || (tx.label && tx.label !== label ? `Libellé d'origine : ${tx.label}` : undefined);
+          return {
+            ...d,
+            subscriptions: [...d.subscriptions, sub],
+            transactions: d.transactions.map((t) =>
+              t.id === txId ? { ...t, subscriptionId: sub.id, category: 'Cotisations', label, note } : t,
+            ),
+          };
+        }),
+      changeSubscriptionMember: (subId, link) =>
+        setData((d) => {
+          const m = d.members.find((x) => x.id === link.memberId);
+          return {
+            ...d,
+            subscriptions: d.subscriptions.map((s) =>
+              s.id === subId ? { ...s, memberId: link.memberId, year: link.year, method: link.method, rateLabel: link.rateLabel } : s,
+            ),
+            transactions: d.transactions.map((t) => (t.subscriptionId === subId ? { ...t, label: cotisationLabel(link.year, m) } : t)),
+          };
+        }),
+      unlinkSubscription: (subId) =>
+        setData((d) => ({
+          ...d,
+          subscriptions: d.subscriptions.filter((s) => s.id !== subId),
+          transactions: d.transactions.map((t) => {
+            if (t.subscriptionId !== subId) return t;
+            const { subscriptionId: _omit, ...rest } = t;
+            return rest;
+          }),
+        })),
       deleteSubscription: (id) =>
         setData((d) => ({
           ...d,
