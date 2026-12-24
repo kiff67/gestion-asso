@@ -92,3 +92,7 @@ export const eurosInWords = (amount: number): string => {
   const euroPart = `${numberToFrench(e)} euro${e > 1 ? 's' : ''}`;
   return c ? `${euroPart} et ${numberToFrench(c)} centime${c > 1 ? 's' : ''}` : euroPart;
 };
+
+/** Années de cotisation à proposer : celles déjà payées, plus l'année en cours (ordre décroissant). */
+export const cotisationYears = (subs: { year: number }[], extra: number[] = []): number[] =>
+  [...new Set([currentYear(), ...extra, ...subs.map((s) => s.year)])].sort((a, b) => b - a);

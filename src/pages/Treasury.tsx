@@ -57,6 +57,7 @@ const Treasury: React.FC = () => {
   const [cats, setCats] = useState<Category[]>([]); // vide = toutes les catégories
   const [query, setQuery] = useState('');
   const [linking, setLinking] = useState<Transaction>();
+  const [cotisYear, setCotisYear] = useState<number | null>(null); // filtre : cotisations d'une année donnée
   const [unlinkedOnly, setUnlinkedOnly] = useState(false);
   const [presentToast] = useIonToast();
   const [breakdown, setBreakdown] = useState<TransactionType>('dépense');
@@ -73,6 +74,20 @@ const Treasury: React.FC = () => {
   }, [transactions]);
 
   const yearTx = transactions.filter((t) => t.date.startsWith(String(year)));
+  const subYear = (t: Transaction) => (t.subscriptionId ? subscriptions.find((s) => s.id === t.subscriptionId)?.year : undefined);
+  /** Cotisations encaissées pendant l'exercice, regroupées par année de cotisation. */
+  const cotisByYear = useMemo(() => {
+    const map = new Map<number | 'sans', { n: number; total: number }>();
+    yearTx
+      .filter((t) => t.type === 'recette' && (t.subscriptionId || t.category === 'Cotisations'))
+      .forEach((t) => {
+        const k = subYear(t) ?? 'sans';
+        const e = map.get(k) ?? { n: 0, total: 0 };
+        map.set(k, { n: e.n + 1, total: e.total + t.amount });
+      });
+    return [...map.entries()].sort((a, b) => (a[0] === 'sans' ? 1 : b[0] === 'sans' ? -1 : (b[0] as number) - (a[0] as number)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [yearTx, subscriptions]);
   const isUnlinkedCotisation = (t: Transaction) => t.type === 'recette' && t.category === 'Cotisations' && !t.subscriptionId;
   const unlinkedCount = yearTx.filter(isUnlinkedCotisation).length;
   const income = yearTx.filter((t) => t.type === 'recette').reduce((s, t) => s + t.amount, 0);
@@ -102,6 +117,7 @@ const Treasury: React.FC = () => {
     .filter((t) => filter === 'toutes' || t.type === filter)
     .filter((t) => cats.length === 0 || cats.includes(t.category))
     .filter((t) => !unlinkedOnly || isUnlinkedCotisation(t))
+    .filter((t) => cotisYear === null || subYear(t) === cotisYear)
     .filter((t) => {
       if (!q) return true;
       // tous les mots cherchés doivent apparaître (libellé, catégorie, commentaire ou montant)
@@ -109,10 +125,10 @@ const Treasury: React.FC = () => {
       return q.split(/\s+/).every((w) => text.includes(w));
     })
     .sort((a, b) => b.date.localeCompare(a.date));
-  const filtered = cats.length > 0 || !!q || filter !== 'toutes' || unlinkedOnly;
+  const filtered = cats.length > 0 || !!q || filter !== 'toutes' || unlinkedOnly || cotisYear !== null;
   const shownIn = shown.filter((t) => t.type === 'recette').reduce((s, t) => s + t.amount, 0);
   const shownOut = shown.filter((t) => t.type === 'dépense').reduce((s, t) => s + t.amount, 0);
-  const resetFilters = () => { setCats([]); setQuery(''); setFilter('toutes'); setUnlinkedOnly(false); };
+  const resetFilters = () => { setCats([]); setQuery(''); setFilter('toutes'); setUnlinkedOnly(false); setCotisYear(null); };
 
   // groupement par mois
   const groups = useMemo(() => {
@@ -163,10 +179,10 @@ const Treasury: React.FC = () => {
 
   const exportCsv = () => {
     const rows = [
-      ['Date', 'Type', 'Libellé', 'Catégorie', 'Montant', 'Commentaire'],
+      ['Date', 'Type', 'Libellé', 'Catégorie', 'Année de cotisation', 'Montant', 'Commentaire'],
       ...[...shown]
         .sort((a, b) => a.date.localeCompare(b.date))
-        .map((t) => [t.date, t.type, t.label, t.category, (t.type === 'recette' ? t.amount : -t.amount).toFixed(2).replace('.', ','), t.note ?? '']),
+        .map((t) => [t.date, t.type, t.label, t.category, String(subYear(t) ?? ''), (t.type === 'recette' ? t.amount : -t.amount).toFixed(2).replace('.', ','), t.note ?? '']),
     ];
     const suffix = cats.length === 1 ? `-${normalize(cats[0]).replace(/[^a-z0-9]+/g, '-')}` : filtered ? '-filtre' : '';
     downloadFile(`tresorerie-${year}${suffix}.csv`, toCsv(rows), 'text/csv');
@@ -265,6 +281,56 @@ const Treasury: React.FC = () => {
           </IonCard>
         )}
 
+        {cotisByYear.length > 0 && (
+          <IonCard>
+            <IonCardHeader>
+              <IonCardTitle>Cotisations encaissées en {year}, par année</IonCardTitle>
+            </IonCardHeader>
+            <IonCardContent>
+              {cotisByYear.map(([y, v]) => {
+                const active = y === 'sans' ? unlinkedOnly : cotisYear === y;
+                return (
+                  <button
+                    key={y}
+                    type="button"
+                    className={`breakdown-row cotis-year-row${active ? ' active' : ''}`}
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (y === 'sans') {
+                        setCotisYear(null);
+                        setUnlinkedOnly(!active);
+                      } else {
+                        setUnlinkedOnly(false);
+                        setCotisYear(active ? null : y);
+                      }
+                    }}
+                  >
+                    <div className="progress-row">
+                      <span>
+                        {y === 'sans' ? (
+                          'Sans membre (année inconnue)'
+                        ) : (
+                          <>
+                            <strong>Cotisation {y}</strong>
+                            {y > year && <span className="year-tag ahead">payée d'avance</span>}
+                            {y < year && <span className="year-tag late">en retard</span>}
+                          </>
+                        )}
+                      </span>
+                      <span className="amount">
+                        {v.n} · {euros(v.total)}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+              <IonNote className="breakdown-hint">
+                L'exercice compte les encaissements de l'année ; l'année de cotisation est celle pour laquelle le membre a payé. Touchez une ligne pour filtrer.
+              </IonNote>
+            </IonCardContent>
+          </IonCard>
+        )}
+
         <IonList>
           <IonItem lines="none">
             <IonSelect label="Exercice" value={year} onIonChange={(e) => setYear(e.detail.value)}>
@@ -351,7 +417,14 @@ const Treasury: React.FC = () => {
                       <h3>
                         {t.label} {(t.subscriptionId || t.donationId) && <IonIcon icon={link} color="medium" />}
                       </h3>
-                      <p>{formatDate(t.date)} · {t.category}</p>
+                      <p>
+                        {formatDate(t.date)} · {t.category}
+                        {subYear(t) !== undefined && (
+                          <span className={`year-tag${subYear(t)! > year ? ' ahead' : subYear(t)! < year ? ' late' : ''}`}>
+                            année {subYear(t)}
+                          </span>
+                        )}
+                      </p>
                       {t.note && (
                         <p className="tx-note">
                           <IonIcon icon={chatbubbleEllipsesOutline} aria-label="Commentaire" /> {t.note}

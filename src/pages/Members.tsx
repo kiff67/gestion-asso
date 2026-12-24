@@ -26,7 +26,7 @@ import {
 } from '@ionic/react';
 import { add, business, downloadOutline, peopleOutline, person, trash } from 'ionicons/icons';
 import { useStore } from '../data/store';
-import { currentYear, downloadFile, normalize, toCsv } from '../data/utils';
+import { cotisationYears, currentYear, downloadFile, normalize, toCsv } from '../data/utils';
 import { MemberKind } from '../data/types';
 import {
   compareMembers,
@@ -42,18 +42,22 @@ import MemberForm from '../components/MemberForm';
 type Filter = 'tous' | 'ajour' | 'retard' | 'inactifs';
 
 const Members: React.FC = () => {
-  const { members, isUpToDate, deleteMember } = useStore();
+  const { members, subscriptions, isUpToDate, deleteMember } = useStore();
   const location = useLocation();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('tous');
   const [kind, setKind] = useState<'tous' | MemberKind>('tous');
   const [formOpen, setFormOpen] = useState(false);
   const [presentAlert] = useIonAlert();
-  const year = currentYear();
+  const [year, setYear] = useState(currentYear());
+  const years = cotisationYears(subscriptions);
 
   useEffect(() => {
-    const f = new URLSearchParams(location.search).get('filtre');
-    if (f === 'retard') setFilter('retard');
+    const params = new URLSearchParams(location.search);
+    const f = params.get('filtre');
+    if (f === 'retard' || f === 'ajour') setFilter(f);
+    const y = Number(params.get('annee'));
+    if (y > 1900) setYear(y);
   }, [location.search]);
 
   const list = useMemo(() => {
@@ -117,13 +121,25 @@ const Members: React.FC = () => {
         <IonToolbar>
           <IonSegment value={filter} onIonChange={(e) => setFilter(e.detail.value as Filter)} scrollable>
             <IonSegmentButton value="tous"><IonLabel>Tous</IonLabel></IonSegmentButton>
-            <IonSegmentButton value="ajour"><IonLabel>À jour</IonLabel></IonSegmentButton>
-            <IonSegmentButton value="retard"><IonLabel>En retard</IonLabel></IonSegmentButton>
+            <IonSegmentButton value="ajour"><IonLabel>À jour {year}</IonLabel></IonSegmentButton>
+            <IonSegmentButton value="retard"><IonLabel>Non payée {year}</IonLabel></IonSegmentButton>
             <IonSegmentButton value="inactifs"><IonLabel>Inactifs</IonLabel></IonSegmentButton>
           </IonSegment>
         </IonToolbar>
       </IonHeader>
       <IonContent>
+        <div className="year-bar">
+          <span>Cotisation</span>
+          <div className="year-chips" role="group" aria-label="Année de cotisation">
+            {years.map((y) => (
+              <IonChip key={y} outline={y !== year} color={y === year ? 'primary' : 'medium'} onClick={() => setYear(y)} aria-pressed={y === year}>
+                <IonLabel>
+                  {y} <span className="chip-count">{members.filter((m) => m.active && isUpToDate(m.id, y)).length}</span>
+                </IonLabel>
+              </IonChip>
+            ))}
+          </div>
+        </div>
         <div className="kind-chips" role="group" aria-label="Type de membre">
           {([
             ['tous', `Tous (${members.length})`],
@@ -163,7 +179,7 @@ const Members: React.FC = () => {
                     {!m.active ? (
                       <IonBadge slot="end" color="medium">Inactif</IonBadge>
                     ) : (
-                      <IonBadge slot="end" color={ok ? 'success' : 'warning'}>{ok ? 'À jour' : 'À payer'}</IonBadge>
+                      <IonBadge slot="end" color={ok ? 'success' : 'warning'}>{ok ? `${year} payée` : `${year} à payer`}</IonBadge>
                     )}
                   </IonItem>
                   <IonItemOptions side="end">

@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import {
   IonCard,
+  IonChip,
   IonCardContent,
   IonCardHeader,
   IonCardTitle,
@@ -20,14 +22,19 @@ import {
 import { alertCircle, calendarOutline, heart } from 'ionicons/icons';
 import { LOGO_SRC } from '../assets/logo';
 import { useStore } from '../data/store';
-import { currentYear, euros, formatDate, formatDateTime } from '../data/utils';
+import { cotisationYears, currentYear, euros, formatDate, formatDateTime } from '../data/utils';
 
 const Dashboard: React.FC = () => {
-  const { settings, members, events, transactions, donations, balance, isUpToDate } = useStore();
+  const { settings, members, events, transactions, donations, balance, isUpToDate, subscriptions } = useStore();
   const year = currentYear();
+  // année de cotisation affichée dans la carte (l'année en cours par défaut)
+  const [cotisYear, setCotisYear] = useState(year);
+  const years = cotisationYears(subscriptions).slice(0, 4);
+  const yearSubs = subscriptions.filter((s) => s.year === cotisYear);
+  const yearSubsTotal = yearSubs.reduce((s, x) => s + x.amount, 0);
 
   const active = members.filter((m) => m.active);
-  const upToDate = active.filter((m) => isUpToDate(m.id, year));
+  const upToDate = active.filter((m) => isUpToDate(m.id, cotisYear));
   const late = active.length - upToDate.length;
   const ratio = active.length ? upToDate.length / active.length : 0;
 
@@ -96,18 +103,28 @@ const Dashboard: React.FC = () => {
 
         <IonCard>
           <IonCardHeader>
-            <IonCardTitle>Cotisations {year}</IonCardTitle>
+            <IonCardTitle>Cotisations {cotisYear}</IonCardTitle>
+            {years.length > 1 && (
+              <div className="year-chips" role="group" aria-label="Année de cotisation">
+                {years.map((y) => (
+                  <IonChip key={y} outline={y !== cotisYear} color={y === cotisYear ? 'primary' : 'medium'} onClick={() => setCotisYear(y)} aria-pressed={y === cotisYear}>
+                    <IonLabel>{y}</IonLabel>
+                  </IonChip>
+                ))}
+              </div>
+            )}
           </IonCardHeader>
           <IonCardContent>
             <div className="progress-row">
               <span>{upToDate.length} / {active.length} membres à jour</span>
+              <span>{yearSubs.length} cotisation{yearSubs.length > 1 ? 's' : ''} · {euros(yearSubsTotal)}</span>
               <strong>{Math.round(ratio * 100)} %</strong>
             </div>
             <IonProgressBar value={ratio} color={ratio >= 0.8 ? 'success' : 'warning'} />
             {late > 0 && (
-              <IonItem lines="none" routerLink="/membres?filtre=retard" detail className="ion-margin-top">
+              <IonItem lines="none" routerLink={`/membres?filtre=retard&annee=${cotisYear}`} detail className="ion-margin-top">
                 <IonIcon icon={alertCircle} color="warning" slot="start" />
-                <IonLabel>{late} membre{late > 1 ? 's' : ''} en attente de cotisation</IonLabel>
+                <IonLabel>{late} membre{late > 1 ? 's' : ''} sans cotisation {cotisYear}</IonLabel>
               </IonItem>
             )}
           </IonCardContent>

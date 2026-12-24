@@ -542,3 +542,17 @@ ion-modal.bank-import { --width: min(1040px, 100vw); --height: min(92vh, 960px);
   background: rgba(var(--ion-color-primary-rgb), 0.12); color: var(--ion-color-primary);
 }
 .link-suggest ion-icon { vertical-align: -1px; }
+
+/* ---------- Années de cotisation ---------- */
+.year-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px 0; flex-wrap: wrap; }
+.year-bar > span { font-size: 0.85rem; color: var(--ion-color-medium-shade); padding-left: 4px; }
+.year-chips { display: flex; flex-wrap: wrap; gap: 2px; }
+.year-chips ion-chip { margin: 2px; }
+ion-card-header .year-chips { margin-top: 6px; }
+.year-tag {
+  display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 20px; font-size: 0.75rem; line-height: 1.5;
+  background: rgba(var(--ion-color-primary-rgb), 0.12); color: var(--ion-color-primary-shade);
+}
+.year-tag.ahead { background: rgba(var(--ion-color-success-rgb), 0.15); color: var(--ion-color-success-shade); }
+.year-tag.late { background: rgba(var(--ion-color-warning-rgb), 0.18); color: var(--ion-color-warning-shade); }
+.cotis-year-row .progress-row { margin: 0; }
