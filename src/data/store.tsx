@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppData, AssoEvent, BankImportItem, DEFAULT_SETTINGS, Donation, Member, Settings, Subscription, Transaction, Category, CustomCategory, PaymentMethod } from './types';
+import { AppData, AssoEvent, BankImportItem, DEFAULT_SETTINGS, Donation, Member, Settings, Subscription, Transaction, Category, CustomCategory, CategoryUse, PaymentMethod } from './types';
 import { currentYear, uid } from './utils';
 import { memberDisplayName } from './member';
 
@@ -188,6 +188,8 @@ interface Store extends AppData {
   updateSettings: (s: Settings) => void;
   replaceAll: (d: AppData) => void;
   addCategory: (c: CustomCategory) => void;
+  /** Change l'usage d'une catégorie ajoutée (dépenses, recettes ou les deux). */
+  setCategoryUse: (name: string, use: CategoryUse) => void;
   /** Renomme une catégorie ajoutée, et toutes les opérations qui l'utilisent. */
   renameCategory: (oldName: string, newName: string) => void;
   /** Supprime une catégorie ajoutée ; ses opérations passent dans `replacement`. */
@@ -404,6 +406,8 @@ export const StoreProvider: React.FC<ProviderProps> = ({ children, initialData, 
       replaceAll: (d) => setData(normalizeData(d)),
       addCategory: (c) =>
         setData((d) => ({ ...d, categories: [...(d.categories ?? []), { ...c, name: c.name.trim() }] })),
+      setCategoryUse: (name, use) =>
+        setData((d) => ({ ...d, categories: (d.categories ?? []).map((c) => (c.name === name ? { ...c, type: use } : c)) })),
       renameCategory: (oldName, newName) =>
         setData((d) => ({
           ...d,

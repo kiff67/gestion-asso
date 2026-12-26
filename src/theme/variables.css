@@ -556,3 +556,11 @@ ion-card-header .year-chips { margin-top: 6px; }
 .year-tag.ahead { background: rgba(var(--ion-color-success-rgb), 0.15); color: var(--ion-color-success-shade); }
 .year-tag.late { background: rgba(var(--ion-color-warning-rgb), 0.18); color: var(--ion-color-warning-shade); }
 .cotis-year-row .progress-row { margin: 0; }
+
+/* usage des catégories (Réglages) */
+.category-use { max-width: 210px; font-size: 0.9rem; margin-right: 4px; }
+.use-tag { font-size: 0.75rem; padding: 2px 10px; border-radius: 20px; white-space: nowrap; }
+.use-tag.use-out { background: rgba(var(--ion-color-danger-rgb), 0.1); color: var(--ion-color-danger-shade); }
+.use-tag.use-in { background: rgba(var(--ion-color-success-rgb), 0.14); color: var(--ion-color-success-shade); }
+.use-tag.use-both { background: rgba(var(--ion-color-primary-rgb), 0.12); color: var(--ion-color-primary-shade); }
+@media (max-width: 576px) { .category-use { max-width: 120px; } }

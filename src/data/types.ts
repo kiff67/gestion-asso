@@ -82,10 +82,14 @@ export const CATEGORIES = [
 /** Catégorie : une des catégories de base ou une catégorie ajoutée par l'association. */
 export type Category = string;
 
+/** Opérations pour lesquelles une catégorie est proposée. */
+export type CategoryUse = TransactionType | 'les deux';
+export const CATEGORY_USE_LABEL: Record<CategoryUse, string> = { dépense: 'Dépenses', recette: 'Recettes', 'les deux': 'Dépenses et recettes' };
+
 /** Catégorie ajoutée par l'association (Réglages → Catégories, ou depuis le formulaire d'opération). */
 export interface CustomCategory {
   name: string;
-  type: TransactionType; // proposée pour les dépenses ou pour les recettes
+  type: CategoryUse; // proposée pour les dépenses, les recettes, ou les deux
 }
 
 export interface Transaction {

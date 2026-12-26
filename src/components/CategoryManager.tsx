@@ -1,22 +1,41 @@
-import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonSegment, IonSegmentButton, useIonAlert, useIonToast } from '@ionic/react';
+import {
+  IonButton,
+  IonIcon,
+  IonItem,
+  IonLabel,
+  IonList,
+  IonListHeader,
+  IonNote,
+  IonSegment,
+  IonSegmentButton,
+  IonSelect,
+  IonSelectOption,
+  useIonAlert,
+  useIonToast,
+} from '@ionic/react';
 import { useState } from 'react';
 import { addOutline, createOutline, pricetagOutline, trashOutline } from 'ionicons/icons';
 import { useStore } from '../data/store';
-import { TransactionType } from '../data/types';
-import { categoriesFor, categoryExists, isBaseCategory } from '../data/categories';
+import { CATEGORY_USE_LABEL, CategoryUse, TransactionType } from '../data/types';
+import { baseCategoryUse, categoriesFor, categoryExists, isBaseCategory, usableFor } from '../data/categories';
 
-/** Réglages → Catégories : ajouter, renommer, supprimer les catégories propres à l'association. */
+type View = 'toutes' | TransactionType;
+const USES: CategoryUse[] = ['dépense', 'recette', 'les deux'];
+
+/** Réglages → Catégories : ajouter, renommer, supprimer les catégories, et choisir si elles servent aux dépenses, aux recettes ou aux deux. */
 const CategoryManager: React.FC = () => {
   const store = useStore();
-  const { categories = [], transactions, addCategory, renameCategory, removeCategory } = store;
-  const [type, setType] = useState<TransactionType>('dépense');
+  const { categories = [], transactions, addCategory, renameCategory, removeCategory, setCategoryUse } = store;
+  const [view, setView] = useState<View>('toutes');
   const [presentAlert] = useIonAlert();
   const [presentToast] = useIonToast();
   const toast = (message: string, color = 'success') => presentToast({ message, duration: 2200, color, position: 'top' });
 
-  const all = categoriesFor(categories, type);
-  const uses = (name: string) => transactions.filter((t) => t.category === name).length;
-  const custom = (name: string) => categories.some((c) => c.name === name && c.type === type);
+  const customOf = (name: string) => categories.find((c) => c.name === name);
+  const useOf = (name: string): CategoryUse => customOf(name)?.type ?? baseCategoryUse(name);
+  const all = categoriesFor(categories, view === 'toutes' ? undefined : view);
+  const uses = (name: string, type?: TransactionType) =>
+    transactions.filter((t) => t.category === name && (!type || t.type === type)).length;
 
   const askName = (header: string, value: string, onOk: (name: string) => void) =>
     presentAlert({
@@ -25,7 +44,7 @@ const CategoryManager: React.FC = () => {
       buttons: [
         { text: 'Annuler', role: 'cancel' },
         {
-          text: 'Enregistrer',
+          text: 'Suivant',
           handler: (v: { name: string }) => {
             const name = (v.name ?? '').trim();
             if (!name) return false;
@@ -40,18 +59,66 @@ const CategoryManager: React.FC = () => {
       ],
     });
 
-  const add = () =>
-    askName(type === 'dépense' ? 'Nouvelle catégorie de dépense' : 'Nouvelle catégorie de recette', '', (name) => {
-      addCategory({ name, type });
-      toast(`Catégorie « ${name} » ajoutée`);
+  const askUse = (name: string, current: CategoryUse, onOk: (use: CategoryUse) => void) =>
+    presentAlert({
+      header: `« ${name} » sert pour…`,
+      inputs: USES.map((u) => ({ type: 'radio' as const, label: CATEGORY_USE_LABEL[u], value: u, checked: u === current })),
+      buttons: [
+        { text: 'Annuler', role: 'cancel' },
+        { text: 'Enregistrer', handler: (u: CategoryUse) => onOk(u) },
+      ],
     });
 
+  const add = () =>
+    askName('Nouvelle catégorie', '', (name) => {
+      // l'usage proposé par défaut suit l'onglet affiché
+      // on attend la fermeture de la première fenêtre avant d'ouvrir la seconde
+      window.setTimeout(
+        () =>
+          askUse(name, view === 'toutes' ? 'les deux' : view, (use) => {
+            addCategory({ name, type: use });
+            toast(`Catégorie « ${name} » ajoutée (${CATEGORY_USE_LABEL[use].toLowerCase()})`);
+          }),
+        350,
+      );
+    });
+
+  const changeUse = (name: string, use: CategoryUse) => {
+    const c = customOf(name);
+    if (!c || c.type === use) return;
+    // opérations déjà classées dans un type qui ne propose plus la catégorie : on prévient, sans rien modifier
+    const orphan = (['dépense', 'recette'] as const).filter((t) => !usableFor(use, t)).reduce((n, t) => n + uses(name, t), 0);
+    setCategoryUse(name, use);
+    toast(
+      orphan
+        ? `« ${name} » : ${CATEGORY_USE_LABEL[use].toLowerCase()}. ${orphan} opération${orphan > 1 ? 's gardent' : ' garde'} cette catégorie.`
+        : `« ${name} » : ${CATEGORY_USE_LABEL[use].toLowerCase()}`,
+    );
+  };
+
   const rename = (old: string) =>
-    askName('Renommer la catégorie', old, (name) => {
-      if (name === old) return;
-      renameCategory(old, name);
-      const n = uses(old);
-      toast(n ? `Renommée (${n} opération${n > 1 ? 's' : ''} mise${n > 1 ? 's' : ''} à jour)` : 'Catégorie renommée');
+    presentAlert({
+      header: 'Renommer la catégorie',
+      inputs: [{ name: 'name', type: 'text', value: old, attributes: { maxlength: 40 } }],
+      buttons: [
+        { text: 'Annuler', role: 'cancel' },
+        {
+          text: 'Enregistrer',
+          handler: (v: { name: string }) => {
+            const name = (v.name ?? '').trim();
+            if (!name) return false;
+            if (name === old) return true;
+            if (categoryExists(store, name, old)) {
+              toast(`La catégorie « ${name} » existe déjà.`, 'danger');
+              return false;
+            }
+            const n = uses(old);
+            renameCategory(old, name);
+            toast(n ? `Renommée (${n} opération${n > 1 ? 's' : ''} mise${n > 1 ? 's' : ''} à jour)` : 'Catégorie renommée');
+            return true;
+          },
+        },
+      ],
     });
 
   const remove = (name: string) => {
@@ -78,14 +145,16 @@ const CategoryManager: React.FC = () => {
           </IonButton>
         </IonListHeader>
         <IonItem lines="none">
-          <IonSegment value={type} onIonChange={(e) => setType(e.detail.value as TransactionType)}>
+          <IonSegment value={view} onIonChange={(e) => setView(e.detail.value as View)}>
+            <IonSegmentButton value="toutes"><IonLabel>Toutes</IonLabel></IonSegmentButton>
             <IonSegmentButton value="dépense"><IonLabel>Dépenses</IonLabel></IonSegmentButton>
             <IonSegmentButton value="recette"><IonLabel>Recettes</IonLabel></IonSegmentButton>
           </IonSegment>
         </IonItem>
         {all.map((c) => {
           const n = uses(c);
-          const mine = custom(c);
+          const mine = !!customOf(c);
+          const use = useOf(c);
           return (
             <IonItem key={c} className="category-item">
               <IonIcon icon={pricetagOutline} slot="start" color={mine ? 'primary' : 'medium'} />
@@ -96,8 +165,18 @@ const CategoryManager: React.FC = () => {
                   {n > 0 && ` · ${n} opération${n > 1 ? 's' : ''}`}
                 </p>
               </IonLabel>
-              {mine && (
+              {mine ? (
                 <>
+                  <IonSelect
+                    slot="end"
+                    className="category-use"
+                    aria-label={`Usage de ${c}`}
+                    interface="popover"
+                    value={use}
+                    onIonChange={(e) => changeUse(c, e.detail.value)}
+                  >
+                    {USES.map((u) => <IonSelectOption key={u} value={u}>{CATEGORY_USE_LABEL[u]}</IonSelectOption>)}
+                  </IonSelect>
                   <IonButton slot="end" fill="clear" aria-label={`Renommer ${c}`} onClick={() => rename(c)}>
                     <IonIcon slot="icon-only" icon={createOutline} />
                   </IonButton>
@@ -105,14 +184,19 @@ const CategoryManager: React.FC = () => {
                     <IonIcon slot="icon-only" icon={trashOutline} />
                   </IonButton>
                 </>
+              ) : (
+                <span slot="end" className={`use-tag use-${use === 'les deux' ? 'both' : use === 'dépense' ? 'out' : 'in'}`}>
+                  {CATEGORY_USE_LABEL[use]}
+                </span>
               )}
             </IonItem>
           );
         })}
       </IonList>
       <IonNote className="ion-padding-horizontal" style={{ display: 'block' }}>
-        Les catégories de base ne peuvent pas être modifiées. Une catégorie peut aussi être créée directement depuis le
-        formulaire d'une opération (« ＋ Nouvelle catégorie… »). Renommer une catégorie met à jour les opérations déjà classées.
+        Chaque catégorie ajoutée peut servir aux dépenses, aux recettes, ou aux deux (par exemple « Buvette » ou « Sorties »).
+        Les catégories de base ne sont pas modifiables. Une catégorie peut aussi être créée depuis le formulaire d'une
+        opération (« ＋ Nouvelle catégorie… »). Renommer une catégorie met à jour les opérations déjà classées.
       </IonNote>
     </>
   );

@@ -13,8 +13,8 @@ import {
   useIonAlert,
 } from '@ionic/react';
 import FormModal from './FormModal';
-import { Category, Transaction, TransactionType } from '../data/types';
-import { categoriesFor, categoryExists } from '../data/categories';
+import { CATEGORY_USE_LABEL, Category, CategoryUse, Transaction, TransactionType } from '../data/types';
+import { categoriesFor, categoryExists, usableFor } from '../data/categories';
 import { today, uid } from '../data/utils';
 import { useStore } from '../data/store';
 
@@ -53,7 +53,7 @@ const TransactionForm: React.FC<Props> = ({ isOpen, transaction, onClose, onSave
 
   const newCategory = (previous: Category) =>
     presentAlert({
-      header: t.type === 'dépense' ? 'Nouvelle catégorie de dépense' : 'Nouvelle catégorie de recette',
+      header: 'Nouvelle catégorie',
       message: 'Elle sera proposée pour les prochaines opérations. Vous pourrez la renommer ou la supprimer dans les Réglages.',
       inputs: [{ name: 'name', type: 'text', placeholder: 'ex. Carburant, Fournitures de bureau…', attributes: { maxlength: 40 } }],
       buttons: [
@@ -69,8 +69,24 @@ const TransactionForm: React.FC<Props> = ({ isOpen, transaction, onClose, onSave
               set('category', all.find((c) => c.localeCompare(name, 'fr', { sensitivity: 'base' }) === 0) ?? previous);
               return true;
             }
-            addCategory({ name, type: t.type });
-            set('category', name);
+            // deuxième étape : la catégorie sert-elle aussi à l'autre type d'opération ?
+            window.setTimeout(() => presentAlert({
+              header: `« ${name} » sert pour…`,
+              backdropDismiss: false,
+              inputs: (['dépense', 'recette', 'les deux'] as CategoryUse[])
+                .filter((u) => usableFor(u, t.type))
+                .map((u) => ({ type: 'radio' as const, label: CATEGORY_USE_LABEL[u], value: u, checked: u === t.type })),
+              buttons: [
+                { text: 'Annuler', role: 'cancel', handler: () => set('category', previous) },
+                {
+                  text: 'Ajouter',
+                  handler: (use: CategoryUse) => {
+                    addCategory({ name, type: use ?? t.type });
+                    set('category', name);
+                  },
+                },
+              ],
+            }), 350); // après la fermeture de la première fenêtre
             return true;
           },
         },
