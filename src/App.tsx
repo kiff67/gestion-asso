@@ -25,6 +25,7 @@ import EventDetail from './pages/EventDetail';
 import Treasury from './pages/Treasury';
 import SettingsPage from './pages/Settings';
 import Donations from './pages/Donations';
+import ReportPage from './pages/Report';
 import ThemeToggle from './components/ThemeToggle';
 
 /* CSS Ionic */
@@ -61,6 +62,7 @@ const App: React.FC = () => (
             <Route exact path="/evenements/:id" component={EventDetail} />
             <Route exact path="/tresorerie" component={Treasury} />
             <Route exact path="/dons" component={Donations} />
+            <Route exact path="/bilan" component={ReportPage} />
             <Route exact path="/parametres" component={SettingsPage} />
             <Route exact path="/">
               <Redirect to="/accueil" />

@@ -109,7 +109,7 @@ const BankImportModal: React.FC<Props> = ({ isOpen, onClose }) => {
         )
           duplicate = 'probable';
 
-        const category = guessCategory(line, transactions);
+        const category = guessCategory(line, transactions, categoriesFor(categories, line.amount > 0 ? 'recette' : 'dépense'));
         const member = guessMember(line, members);
         let target: Target = category;
         if (member && line.amount > 0) {

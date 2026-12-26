@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { AppData, AssoEvent, BankImportItem, DEFAULT_SETTINGS, Donation, Member, Settings, Subscription, Transaction, Category, CustomCategory, CategoryUse, PaymentMethod } from './types';
 import { currentYear, uid } from './utils';
 import { memberDisplayName } from './member';
+import { CATEGORIES_VERSION, DEFAULT_CATEGORIES, migrateCategories } from './categories';
 
 const STORAGE_KEY = 'gestion-asso-data-v1';
 
@@ -81,7 +82,8 @@ const emptyData = (): AppData => ({
   events: [],
   transactions: [],
   donations: [],
-  categories: [],
+  categories: [...DEFAULT_CATEGORIES],
+  categoriesVersion: CATEGORIES_VERSION,
 });
 
 /** Numéro suivant dans une série : préfixe + 4 chiffres. */
@@ -129,7 +131,7 @@ const normalizeData = (d: Partial<AppData>): AppData => {
   if (!Array.isArray(base.settings?.feeRates) || settings.feeRates.length === 0) {
     settings.feeRates = [{ id: 'normal', label: 'Normal', amount: settings.defaultFee }];
   }
-  return { ...base, settings, subscriptions: subs, categories: Array.isArray(base.categories) ? base.categories : [] };
+  return { ...base, settings, subscriptions: subs, categories: migrateCategories(d), categoriesVersion: CATEGORIES_VERSION };
 };
 
 const load = (): AppData => {
@@ -190,6 +192,7 @@ interface Store extends AppData {
   addCategory: (c: CustomCategory) => void;
   /** Change l'usage d'une catégorie ajoutée (dépenses, recettes ou les deux). */
   setCategoryUse: (name: string, use: CategoryUse) => void;
+  setReportNote: (year: number, text: string) => void;
   /** Renomme une catégorie ajoutée, et toutes les opérations qui l'utilisent. */
   renameCategory: (oldName: string, newName: string) => void;
   /** Supprime une catégorie ajoutée ; ses opérations passent dans `replacement`. */
@@ -406,6 +409,7 @@ export const StoreProvider: React.FC<ProviderProps> = ({ children, initialData, 
       replaceAll: (d) => setData(normalizeData(d)),
       addCategory: (c) =>
         setData((d) => ({ ...d, categories: [...(d.categories ?? []), { ...c, name: c.name.trim() }] })),
+      setReportNote: (year, text) => setData((d) => ({ ...d, reportNotes: { ...(d.reportNotes ?? {}), [year]: text } })),
       setCategoryUse: (name, use) =>
         setData((d) => ({ ...d, categories: (d.categories ?? []).map((c) => (c.name === name ? { ...c, type: use } : c)) })),
       renameCategory: (oldName, newName) =>

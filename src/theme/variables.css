@@ -564,3 +564,8 @@ ion-card-header .year-chips { margin-top: 6px; }
 .use-tag.use-in { background: rgba(var(--ion-color-success-rgb), 0.14); color: var(--ion-color-success-shade); }
 .use-tag.use-both { background: rgba(var(--ion-color-primary-rgb), 0.12); color: var(--ion-color-primary-shade); }
 @media (max-width: 576px) { .category-use { max-width: 120px; } }
+
+/* ---------- Bilan annuel ---------- */
+.report-options { max-width: 860px; margin-left: auto; margin-right: auto; }
+.report-preview { padding: 8px 12px 40px; }
+.report-paper { max-width: 860px; margin: 0 auto; background: #fff; border-radius: 6px; box-shadow: 0 4px 18px rgba(0, 40, 44, 0.12); overflow: hidden; }

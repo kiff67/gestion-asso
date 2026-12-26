@@ -32,7 +32,7 @@ import {
   useIonAlert,
   useIonToast,
 } from '@ionic/react';
-import { add, personAddOutline, chatbubbleEllipsesOutline, checkmark, closeCircle, cloudUploadOutline, downloadOutline, heart, link, trash, walletOutline } from 'ionicons/icons';
+import { add, documentTextOutline, personAddOutline, chatbubbleEllipsesOutline, checkmark, closeCircle, cloudUploadOutline, downloadOutline, heart, link, trash, walletOutline } from 'ionicons/icons';
 import { useStore } from '../data/store';
 import { Category, Transaction, TransactionType } from '../data/types';
 import { categoriesFor } from '../data/categories';
@@ -196,6 +196,9 @@ const Treasury: React.FC = () => {
           <IonButtons slot="end">
             <IonButton onClick={() => setImportOpen(true)} aria-label="Importer un relevé bancaire">
               <IonIcon slot="start" icon={cloudUploadOutline} /> <span className="hide-sm">Importer</span>
+            </IonButton>
+            <IonButton routerLink="/bilan" aria-label="Bilan annuel">
+              <IonIcon slot="start" icon={documentTextOutline} /> <span className="hide-sm">Bilan</span>
             </IonButton>
             <IonButton routerLink="/dons" aria-label="Dons">
               <IonIcon slot="start" icon={heart} /> <span className="hide-sm">Dons</span>

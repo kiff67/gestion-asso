@@ -11,6 +11,7 @@ Application mobile et web pour gérer une association : membres, cotisations, é
 - **Reçus de cotisation** : numérotés par année (2026-0001…), montant en toutes lettres, impression / PDF, copie, envoi par e-mail, impression groupée par année.
 - **Dons et reçus fiscaux** : dons de particuliers ou d'entreprises (numéraire, en nature, abandon de frais), reçus reprenant les rubriques du Cerfa n° 11580 avec une numérotation dédiée (F2026-0001…). Les reçus restent en « spécimen » tant que l'habilitation et les informations obligatoires ne sont pas renseignées dans les Réglages.
 - **Événements** : à venir / passés, lieu, description, nombre de places, inscription des membres.
+- **Bilan annuel** imprimable pour l'assemblée générale (compte de résultat avec comparaison N-1, soldes, membres, cotisations, dons, activités, mot du trésorier, annexe des opérations).
 - **Trésorerie** : recettes « Cotisations » rattachables à un membre (cotisation et reçu créés, membre modifiable) ; recettes et dépenses par exercice, groupées par mois ; catégories personnalisables (Réglages ou directement depuis une opération), commentaire sur chaque opération ; filtres par catégorie, recherche (libellé, commentaire, montant), répartition par catégorie, export CSV.
 - **Réglages** : nom de l'association, cotisation par défaut, solde initial, sauvegarde / restauration JSON, données de démo.
 

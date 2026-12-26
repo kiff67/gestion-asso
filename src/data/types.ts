@@ -198,5 +198,7 @@ export interface AppData {
   transactions: Transaction[];
   donations: Donation[];
   settings: Settings;
-  categories?: CustomCategory[]; // catégories ajoutées
+  categories?: CustomCategory[]; // catégories de l'association (hors Cotisations, Dons, Autre)
+  categoriesVersion?: number;
+  reportNotes?: Record<string, string>; // mot du trésorier du bilan annuel, par exercice
 }

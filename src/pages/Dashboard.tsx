@@ -19,7 +19,7 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/react';
-import { alertCircle, calendarOutline, heart } from 'ionicons/icons';
+import { alertCircle, calendarOutline, heart, documentTextOutline } from 'ionicons/icons';
 import { LOGO_SRC } from '../assets/logo';
 import { useStore } from '../data/store';
 import { cotisationYears, currentYear, euros, formatDate, formatDateTime } from '../data/utils';
@@ -138,6 +138,16 @@ const Dashboard: React.FC = () => {
               <p>{yearDons.length} don{yearDons.length > 1 ? 's' : ''} · reçus fiscaux</p>
             </IonLabel>
             <span slot="end" className="amount">{euros(donTotal)}</span>
+          </IonItem>
+        </IonCard>
+
+        <IonCard>
+          <IonItem lines="none" routerLink="/bilan" detail>
+            <IonIcon icon={documentTextOutline} slot="start" color="primary" />
+            <IonLabel>
+              <h2>Bilan annuel</h2>
+              <p>Comptes, membres, dons et activités, à imprimer pour l'assemblée générale</p>
+            </IonLabel>
           </IonItem>
         </IonCard>
 

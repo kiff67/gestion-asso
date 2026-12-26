@@ -312,7 +312,13 @@ const RULES: [RegExp, Category][] = [
   [/billet|buvette|tombola|repas|traiteur|sortie|festival|spectacle/, 'Événements'],
 ];
 
-export const guessCategory = (line: BankLine, history: Transaction[]): Category => {
+export const guessCategory = (line: BankLine, history: Transaction[], available?: string[]): Category => {
+  const c = guessAnyCategory(line, history);
+  // catégorie renommée ou supprimée entre-temps : « Autre »
+  return !available || available.includes(c) ? c : 'Autre';
+};
+
+const guessAnyCategory = (line: BankLine, history: Transaction[]): Category => {
   const n = normalize(line.label);
   // 1) une opération déjà classée avec un libellé qui commence pareil
   const key = n.replace(/[^a-z ]/g, ' ').split(/\s+/).filter((w) => w.length > 2).slice(0, 3).join(' ');

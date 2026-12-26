@@ -17,7 +17,7 @@ import { useState } from 'react';
 import { addOutline, createOutline, pricetagOutline, trashOutline } from 'ionicons/icons';
 import { useStore } from '../data/store';
 import { CATEGORY_USE_LABEL, CategoryUse, TransactionType } from '../data/types';
-import { baseCategoryUse, categoriesFor, categoryExists, isBaseCategory, usableFor } from '../data/categories';
+import { categoriesFor, categoryExists, categoryUse, isSystemCategory, usableFor } from '../data/categories';
 
 type View = 'toutes' | TransactionType;
 const USES: CategoryUse[] = ['dépense', 'recette', 'les deux'];
@@ -32,7 +32,7 @@ const CategoryManager: React.FC = () => {
   const toast = (message: string, color = 'success') => presentToast({ message, duration: 2200, color, position: 'top' });
 
   const customOf = (name: string) => categories.find((c) => c.name === name);
-  const useOf = (name: string): CategoryUse => customOf(name)?.type ?? baseCategoryUse(name);
+  const useOf = (name: string): CategoryUse => categoryUse(categories, name);
   const all = categoriesFor(categories, view === 'toutes' ? undefined : view);
   const uses = (name: string, type?: TransactionType) =>
     transactions.filter((t) => t.category === name && (!type || t.type === type)).length;
@@ -161,7 +161,13 @@ const CategoryManager: React.FC = () => {
               <IonLabel>
                 {c}
                 <p>
-                  {mine ? 'Ajoutée' : isBaseCategory(c) ? 'De base' : 'Utilisée'}
+                  {mine
+                    ? 'Modifiable'
+                    : c === 'Autre'
+                      ? 'Réservée : reçoit les opérations des catégories supprimées'
+                      : isSystemCategory(c)
+                        ? 'Réservée : utilisée par les reçus'
+                        : 'Ancienne catégorie'}
                   {n > 0 && ` · ${n} opération${n > 1 ? 's' : ''}`}
                 </p>
               </IonLabel>
@@ -194,9 +200,10 @@ const CategoryManager: React.FC = () => {
         })}
       </IonList>
       <IonNote className="ion-padding-horizontal" style={{ display: 'block' }}>
-        Chaque catégorie ajoutée peut servir aux dépenses, aux recettes, ou aux deux (par exemple « Buvette » ou « Sorties »).
-        Les catégories de base ne sont pas modifiables. Une catégorie peut aussi être créée depuis le formulaire d'une
-        opération (« ＋ Nouvelle catégorie… »). Renommer une catégorie met à jour les opérations déjà classées.
+        Toutes les catégories se renomment, se suppriment et peuvent servir aux dépenses, aux recettes ou aux deux, sauf
+        « Cotisations » et « Dons » (posées par les reçus) et « Autre ». Renommer une catégorie met à jour les opérations
+        déjà classées ; en supprimer une les classe dans « Autre ». Une catégorie peut aussi être créée depuis le formulaire
+        d'une opération (« ＋ Nouvelle catégorie… »).
       </IonNote>
     </>
   );
